@@ -16,7 +16,9 @@ class GameView(arcade.View):
         self.player_sprite = None
         self.draw_time = 0
         self.processing_time = 0
-        self.physics_engine = None
+
+        # physic engin advanced
+        self.physics_engine = arcade.PymunkPhysicsEngine()
 
         self.sprite_count_text = None
         self.draw_time_text = None
@@ -46,7 +48,7 @@ class GameView(arcade.View):
             for column in range(GRID_WIDTH):
                 print(f"after: row {row}, colum {column}, {self.grid[row][column]}")
                 if self.grid[row][column] == 1:
-                    wall = arcade.BasicSprite(texture, scale=SPRITE_SCALING)
+                    wall = arcade.Sprite(texture, scale=SPRITE_SCALING)
                     wall.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
                     wall.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
                     self.wall_list.append(wall)
@@ -54,7 +56,7 @@ class GameView(arcade.View):
                 # spawn platform
                 if self.grid[row][column] == 2:
                     platform_tex = arcade.load_texture(":resources:/images/tiles/brickGrey.png")
-                    platform = arcade.BasicSprite(platform_tex, scale=SPRITE_SCALING)
+                    platform = arcade.Sprite(platform_tex, scale=SPRITE_SCALING)
                     platform.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
                     platform.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
                     self.wall_list.append(platform) 
@@ -86,9 +88,12 @@ class GameView(arcade.View):
                                                 self.window.height - 60,
                                                 arcade.color.WHITE, 16)
 
-        self.physics_engine = arcade.PhysicsEngineSimple(self.player_sprite,
-                                                         self.wall_list)
+        # Add the sprite to the physics engine
+        self.physics_engine.add_sprite(self.player_sprite, mass=1, damping=0.99, friction=0.5, moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
+        # add walls
+        self.physics_engine.add_sprite_list(self.wall_list, body_type=2)
 
+        # camera
         self.scroll_to_player(1.0)
 
     def on_draw(self):
@@ -125,6 +130,11 @@ class GameView(arcade.View):
 
         # give player key presses
         self.player_sprite.handle_key_press(key)
+
+        # test
+        if key == arcade.key.F:
+            print("move player")
+            self.physics_engine.apply_force(self.player_sprite, force=(200, 0))
 
     def on_key_release(self, key, modifiers):
         """Called when the user releases a key. """
@@ -163,12 +173,12 @@ class GameView(arcade.View):
         start_time = timeit.default_timer()
 
         # update player 
-        self.player_sprite.move_player(delta_time)
+        self.player_sprite.move_player(self.physics_engine, delta_time)
 
         # self.player_sprite.corner_skip(self.wall_list)
 
         # update colision engine
-        self.physics_engine.update()
+        self.physics_engine.step()
 
         # Scroll the screen to the player
         self.scroll_to_player(camera_speed=CAMERA_SPEED)

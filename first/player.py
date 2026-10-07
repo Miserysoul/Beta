@@ -1,11 +1,12 @@
 import arcade
 import math
+import pymunk
 
 # needs to change
 WINDOW_WIDTH = 1280
 WINDOW_HEIGHT = 720
 
-MOVEMENT_SPEED = 2
+MOVEMENT_SPEED = 500
 
 # Gravity
 GRAVITY = 2
@@ -16,8 +17,9 @@ class Player(arcade.Sprite):
     def __init__(self):
 
         player_texture = arcade.make_circle_texture(100, arcade.color.RED)
-        super().__init__(path_or_texture=player_texture, scale=0.25)
+        super().__init__(player_texture, scale=0.25)
 
+        # track key presses
         self.pressed_keys = []
         self.move_direction = {
             arcade.key.W: (0, 1),
@@ -26,12 +28,39 @@ class Player(arcade.Sprite):
             arcade.key.D: (1, 0),
         }
 
-    def move_player(self, delta_time: float = 1/60):
+    def move_player(self, physics_engine, delta_time: float = 1/60):
 
         """ Move the player """
-        # Move player.
 
-        self.change_x = 0
+        force = (0, 0)
+
+        # check if not empty
+        if self.pressed_keys:
+
+            # extract key    
+            key = self.pressed_keys[-1]
+
+            # get direction
+            direction = self.move_direction.get(key)
+
+            # check if there is direction 
+            if direction is not None:   
+                dx, dy = direction
+
+                # calc speed
+                current_dx = dx * MOVEMENT_SPEED
+                current_dy = dy * MOVEMENT_SPEED
+
+                force = (current_dx, current_dy)
+                                    
+                # move sprite
+                physics_engine.apply_force(self, (force))
+
+        # Move player.
+        
+
+
+        '''self.change_x = 0
         self.change_y = -GRAVITY
 
         # check if not empty
@@ -48,11 +77,11 @@ class Player(arcade.Sprite):
                 dx, dy = direction
                                     
                 # move sprite
-                '''self.center_x += dx * MOVEMENT_SPEED
-                self.center_y += dy * MOVEMENT_SPEED'''
+                self.center_x += dx * MOVEMENT_SPEED
+                self.center_y += dy * MOVEMENT_SPEED
 
                 self.change_x += dx * MOVEMENT_SPEED
-                self.change_y += dy * MOVEMENT_SPEED
+                self.change_y += dy * MOVEMENT_SPEED'''
 
     def handle_key_press(self, key):
 
