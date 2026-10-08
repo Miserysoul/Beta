@@ -1,6 +1,8 @@
 import arcade
 from cave_constance import *
 from player import Player
+from arcade.future.light import Light, LightLayer
+from arcade.experimental import Shadertoy
 
 class GameView(arcade.View):
     """
@@ -12,6 +14,7 @@ class GameView(arcade.View):
 
         self.grid = None
         self.wall_list = None
+        self.background_list = None
         self.player_list = None
         self.player_sprite = None
         self.draw_time = 0
@@ -31,8 +34,15 @@ class GameView(arcade.View):
 
         self.window.background_color = arcade.color.BLACK
 
+       # The shader toy and 'channels' we'll be using
+        self.shadertoy = None
+        self.channel0 = None
+        self.channel1 = None
+        self.load_shader()
+
     def setup(self):
         self.wall_list = arcade.SpriteList(use_spatial_hash=True)
+        self.background_list = arcade.SpriteList(use_spatial_hash=True)
         self.player_list = arcade.SpriteList()
 
         # Create cave system using a 2D grid
@@ -47,6 +57,8 @@ class GameView(arcade.View):
         for row in range(GRID_HEIGHT):
             for column in range(GRID_WIDTH):
                 print(f"after: row {row}, colum {column}, {self.grid[row][column]}")
+                
+                # cave
                 if self.grid[row][column] == 1:
                     wall = arcade.Sprite(texture, scale=SPRITE_SCALING)
                     wall.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
@@ -54,12 +66,20 @@ class GameView(arcade.View):
                     self.wall_list.append(wall)
 
                 # spawn platform
-                if self.grid[row][column] == 2:
+                elif self.grid[row][column] == 2:
                     platform_tex = arcade.load_texture(":resources:/images/tiles/brickGrey.png")
                     platform = arcade.Sprite(platform_tex, scale=SPRITE_SCALING)
                     platform.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
                     platform.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
                     self.wall_list.append(platform) 
+                    
+                # cave background
+                background_tex = arcade.Sprite(":resources:images/tiles/brickTextureWhite.png")
+                background = arcade.Sprite(background_tex, scale=SPRITE_SCALING)
+                background.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
+                background.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
+                self.background_list.append(background)
+
 
         # Set up the player
         self.player_sprite = Player()
@@ -89,12 +109,48 @@ class GameView(arcade.View):
                                                 arcade.color.WHITE, 16)
 
         # Add the sprite to the physics engine
-        self.physics_engine.add_sprite(self.player_sprite, mass=1, damping=0.99, friction=0.5, moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
+        self.physics_engine.add_sprite(self.player_sprite, mass=1, damping=0.99, friction=0.5, moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, gravity=(0, -200))
+        
         # add walls
         self.physics_engine.add_sprite_list(self.wall_list, body_type=2)
 
         # camera
         self.scroll_to_player(1.0)
+
+        # light
+        # Create a light layer, used to render things to, then post-process and
+        # add lights. This must match the screen size.
+        self.light_layer = LightLayer(WINDOW_WIDTH, WINDOW_HEIGHT)
+        # We can also set the background color that will be lit by lights,
+        # but in this instance we just want a black background
+        self.light_layer.set_background_color(arcade.color.BLACK)
+
+        x, y = self.player_sprite.position
+        radius = 100
+        color = color = arcade.csscolor.WHITE
+        mode = "soft"
+        self.player_light = Light(x, y, radius, color, mode)
+        self.light_layer.add(self.player_light)
+
+    def load_shader(self):
+        # Size of the window
+        window_size = self.get_size()
+
+        # Create the shader toy, passing in a path for the shader source
+        self.shadertoy = Shadertoy.create_from_file(window_size, "step_01.glsl")
+
+        # Create the channels 0 and 1 frame buffers.
+        # Make the buffer the size of the window, with 4 channels (RGBA)
+        self.channel0 = self.shadertoy.ctx.framebuffer(
+            color_attachments=[self.shadertoy.ctx.texture(window_size, components=4)]
+        )
+        self.channel1 = self.shadertoy.ctx.framebuffer(
+            color_attachments=[self.shadertoy.ctx.texture(window_size, components=4)]
+        )
+
+        # Assign the frame buffers to the channels
+        self.shadertoy.channel_0 = self.channel0.color_attachments[0]
+        self.shadertoy.channel_1 = self.channel1.color_attachments[0]
 
     def on_draw(self):
         """ Render the screen. """
@@ -109,9 +165,14 @@ class GameView(arcade.View):
         # Select the camera we'll use to draw all our sprites
         self.camera_sprites.use()
 
-        # Draw the sprites
-        self.wall_list.draw(pixelated=True)
-        self.player_list.draw()
+        with self.light_layer:
+            # Draw the sprites
+            self.background_list.draw()
+            self.wall_list.draw(pixelated=True)
+            self.player_list.draw()
+        # light
+        self.light_layer.draw(ambient_color=(0, 0, 0, 255))
+
         # Select the (unscrolled) camera for our GUI
         self.camera_gui.use()
 
@@ -134,7 +195,7 @@ class GameView(arcade.View):
         # test
         if key == arcade.key.F:
             print("move player")
-            self.physics_engine.apply_force(self.player_sprite, force=(200, 0))
+            self.physics_engine.apply_impulse(self.player_sprite, impulse=(0, 100))
 
     def on_key_release(self, key, modifiers):
         """Called when the user releases a key. """
@@ -167,6 +228,10 @@ class GameView(arcade.View):
         self.camera_sprites.match_window()
         self.camera_gui.match_window()
 
+    def on_mouse_press(self, x, y, button, key_modifiers):
+        # mining
+        self.player_sprite.on_mouse_press(x, y, button, key_modifiers, self.physics_engine, self.wall_list, self.camera_sprites)
+
     def on_update(self, delta_time):
         """ Movement and game logic """
 
@@ -179,6 +244,9 @@ class GameView(arcade.View):
 
         # update colision engine
         self.physics_engine.step()
+
+        # update light
+        self.player_light.position = self.player_sprite.position
 
         # Scroll the screen to the player
         self.scroll_to_player(camera_speed=CAMERA_SPEED)

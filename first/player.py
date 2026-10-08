@@ -1,12 +1,12 @@
 import arcade
 import math
-import pymunk
 
 # needs to change
 WINDOW_WIDTH = 1280
 WINDOW_HEIGHT = 720
 
-MOVEMENT_SPEED = 500
+MOVEMENT_SPEED = 100
+MINE_DISTANCE = 35
 
 # Gravity
 GRAVITY = 2
@@ -20,13 +20,8 @@ class Player(arcade.Sprite):
         super().__init__(player_texture, scale=0.25)
 
         # track key presses
-        self.pressed_keys = []
-        self.move_direction = {
-            arcade.key.W: (0, 1),
-            arcade.key.S: (0, -1),
-            arcade.key.A: (-1, 0),
-            arcade.key.D: (1, 0),
-        }
+        self.move_direction = {"left": False, "right": False}
+        self.jump = False
 
     def move_player(self, physics_engine, delta_time: float = 1/60):
 
@@ -34,67 +29,51 @@ class Player(arcade.Sprite):
 
         force = (0, 0)
 
-        # check if not empty
-        if self.pressed_keys:
-
-            # extract key    
-            key = self.pressed_keys[-1]
-
-            # get direction
-            direction = self.move_direction.get(key)
-
-            # check if there is direction 
-            if direction is not None:   
-                dx, dy = direction
-
-                # calc speed
-                current_dx = dx * MOVEMENT_SPEED
-                current_dy = dy * MOVEMENT_SPEED
-
-                force = (current_dx, current_dy)
-                                    
-                # move sprite
-                physics_engine.apply_force(self, (force))
-
-        # Move player.
+        # left
+        if self.move_direction["left"] and not self.move_direction["right"]:
+            physics_engine.apply_force(self, (-100, 0))
+        # right
+        if self.move_direction["right"] and not self.move_direction["left"]:
+            physics_engine.apply_force(self, (100, 0))
+        # up 
+        if self.jump:
+            physics_engine.apply_impulse(self, impulse=(0, 100))
+            self.jump = False
         
-
-
-        '''self.change_x = 0
-        self.change_y = -GRAVITY
-
-        # check if not empty
-        if self.pressed_keys:
-
-            # extract key    
-            key = self.pressed_keys[-1]
-
-            # get direction
-            direction = self.move_direction.get(key)
-
-            # check if there is direction 
-            if direction is not None:   
-                dx, dy = direction
-                                    
-                # move sprite
-                self.center_x += dx * MOVEMENT_SPEED
-                self.center_y += dy * MOVEMENT_SPEED
-
-                self.change_x += dx * MOVEMENT_SPEED
-                self.change_y += dy * MOVEMENT_SPEED'''
 
     def handle_key_press(self, key):
 
-        if key in self.move_direction:        
-            # Remove it first so pressing it again makes it the newest key        
-            if key in self.pressed_keys:            
-                self.pressed_keys.remove(key)
-        self.pressed_keys.append(key)
+        if key == arcade.key.A:
+            self.move_direction["left"] = True
+        if key == arcade.key.D:
+            self.move_direction["right"] = True
+        if key == arcade.key.W:
+            self.jump = True
 
     def handle_key_release(self, key):
         
-        if key in self.pressed_keys:        
-            self.pressed_keys.remove(key)
+        if key == arcade.key.A:
+            self.move_direction["left"] = False
+        if key == arcade.key.D:
+            self.move_direction["right"] = False
+
+    def on_mouse_press(self, x, y, button, key_modifiers, physics_engine, wall_list, camera_sprites):
+
+        if button == arcade.MOUSE_BUTTON_LEFT:
+            # Convert screen coordinates to world coordinates
+            world_x, world_y, world_z = camera_sprites.unproject((x, y))
+            # find target wall
+            target_wall = arcade.get_sprites_at_point((world_x, world_y), wall_list)
+            
+            # not empty
+            if target_wall:
+                kill = target_wall[0]
+                distance = arcade.get_distance_between_sprites(self, kill)
+                if distance > MINE_DISTANCE:
+                    print("too far")
+                else:
+                    wall_list.remove(kill)
+                    physics_engine.remove_sprite(kill)
 
 
     '''def corner_skip(self, wall_list):
