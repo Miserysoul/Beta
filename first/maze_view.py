@@ -1,7 +1,8 @@
 import arcade
+from pyglet.math import Vec2
 from cave_constance import *
 from player import Player
-from arcade.future.light import Light, LightLayer
+# from arcade.future.light import Light, LightLayer
 from arcade.experimental import Shadertoy
 
 class GameView(arcade.View):
@@ -56,7 +57,7 @@ class GameView(arcade.View):
         # Each grid location is a sprite.
         for row in range(GRID_HEIGHT):
             for column in range(GRID_WIDTH):
-                print(f"after: row {row}, colum {column}, {self.grid[row][column]}")
+                # print(f"after: row {row}, colum {column}, {self.grid[row][column]}")
                 
                 # cave
                 if self.grid[row][column] == 1:
@@ -117,7 +118,7 @@ class GameView(arcade.View):
         # camera
         self.scroll_to_player(1.0)
 
-        # light
+        '''# light
         # Create a light layer, used to render things to, then post-process and
         # add lights. This must match the screen size.
         self.light_layer = LightLayer(WINDOW_WIDTH, WINDOW_HEIGHT)
@@ -131,13 +132,13 @@ class GameView(arcade.View):
         mode = "soft"
         self.player_light = Light(x, y, radius, color, mode)
         self.light_layer.add(self.player_light)
-
+        '''
     def load_shader(self):
         # Size of the window
-        window_size = self.get_size()
+        window_size = self.window.get_size()
 
         # Create the shader toy, passing in a path for the shader source
-        self.shadertoy = Shadertoy.create_from_file(window_size, "step_01.glsl")
+        self.shadertoy = Shadertoy.create_from_file(window_size, "first/step_01.glsl")
 
         # Create the channels 0 and 1 frame buffers.
         # Make the buffer the size of the window, with 4 channels (RGBA)
@@ -155,23 +156,46 @@ class GameView(arcade.View):
     def on_draw(self):
         """ Render the screen. """
 
+        self.camera_sprites.use()
+
         # Start timing how long this takes
         draw_start_time = timeit.default_timer()
 
+        # Select the channel 0 frame buffer to draw on
+        self.channel0.use()
+        self.channel0.clear()
+        # Draw the walls
+        self.wall_list.draw()
+
+        self.channel1.use()
+        self.channel1.clear(color=arcade.color.AMAZON)
+        # Draw the bombs
+        # self.bomb_list.draw()
+
+        # Select this window to draw on
+        self.window.use()
+
         # This command should happen before we start drawing. It will clear
         # the screen to the background color, and erase what we drew last frame.
+        # Clear to background color
         self.clear()
 
-        # Select the camera we'll use to draw all our sprites
-        self.camera_sprites.use()
+        # Calculate the light position. We have to subtract the camera position
+        # from the player position to get screen-relative coordinates.
+        left, bottom = self.camera_sprites.bottom_left
+        p = (self.player_sprite.position[0] - left,
+             self.player_sprite.position[1] - bottom)
 
-        with self.light_layer:
-            # Draw the sprites
-            self.background_list.draw()
-            self.wall_list.draw(pixelated=True)
-            self.player_list.draw()
-        # light
-        self.light_layer.draw(ambient_color=(0, 0, 0, 255))
+        # Run the shader and render to the window
+        self.shadertoy.program['lightPosition'] = p
+        self.shadertoy.program['lightSize'] = 300
+        self.shadertoy.render()
+
+        # Draw the player
+        self.player_list.draw()
+
+        # Draw the walls
+        self.wall_list.draw()
 
         # Select the (unscrolled) camera for our GUI
         self.camera_gui.use()
@@ -213,11 +237,9 @@ class GameView(arcade.View):
         """
 
         position = (self.player_sprite.center_x, self.player_sprite.center_y)
-        self.camera_sprites.position = arcade.math.lerp_2d(
-            self.camera_sprites.position,
-            position,
-            camera_speed,
-        )
+        p = arcade.math.lerp_2d(self.camera_sprites.position, position, CAMERA_SPEED)
+        self.camera_sprites.position = p
+        
 
     def on_resize(self, width: int, height: int):
         """
@@ -227,6 +249,7 @@ class GameView(arcade.View):
         super().on_resize(width, height)
         self.camera_sprites.match_window()
         self.camera_gui.match_window()
+        self.shadertoy.resize((width, height))
 
     def on_mouse_press(self, x, y, button, key_modifiers):
         # mining
@@ -244,9 +267,6 @@ class GameView(arcade.View):
 
         # update colision engine
         self.physics_engine.step()
-
-        # update light
-        self.player_light.position = self.player_sprite.position
 
         # Scroll the screen to the player
         self.scroll_to_player(camera_speed=CAMERA_SPEED)
