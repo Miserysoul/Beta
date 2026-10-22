@@ -9,8 +9,8 @@ SPRITE_SCALING = 0.25
 SPRITE_SIZE = 128 * SPRITE_SCALING
 
 # How big the grid is
-GRID_WIDTH = 20
-GRID_HEIGHT = 20
+GRID_WIDTH = 200
+GRID_HEIGHT = 200
 last_row = GRID_HEIGHT - 1
 midle_calc = GRID_WIDTH / 2
 entrences = [midle_calc, midle_calc - 1]
@@ -23,8 +23,8 @@ DEATH_LIMIT = 3
 BIRTH_LIMIT = 4
 NUMBER_OF_STEPS = 4
 
-# How close the player can get to the edge before we scroll.
-VIEWPORT_MARGIN = 300
+
+
 
 # How big the window is
 WINDOW_WIDTH = 1280
@@ -32,6 +32,9 @@ WINDOW_HEIGHT = 720
 
 # How fast the camera pans to the player. 1.0 is instant.
 CAMERA_SPEED = 0.1
+# How close the player can get to the edge before we scroll.
+VIEWPORT_MARGIN = 300
+CAMERA_ZOOM = 1
 
 def create_grid(width, height):
     """ Create a two-dimensional grid of specified size. """

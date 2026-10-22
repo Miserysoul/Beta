@@ -5,8 +5,9 @@ import math
 WINDOW_WIDTH = 1280
 WINDOW_HEIGHT = 720
 
+SCALE = 1
 MOVEMENT_SPEED = 100
-MINE_DISTANCE = 35
+MINE_DISTANCE = 90
 
 # Gravity
 GRAVITY = 2
@@ -17,7 +18,7 @@ class Player(arcade.Sprite):
     def __init__(self):
 
         player_texture = arcade.make_circle_texture(100, arcade.color.RED)
-        super().__init__(player_texture, scale=0.25)
+        super().__init__(player_texture, scale=SCALE)
 
         # track key presses
         self.move_direction = {"left": False, "right": False}
@@ -69,6 +70,7 @@ class Player(arcade.Sprite):
             if target_wall:
                 kill = target_wall[0]
                 distance = arcade.get_distance_between_sprites(self, kill)
+                print(distance)
                 if distance > MINE_DISTANCE:
                     print("too far")
                 else:

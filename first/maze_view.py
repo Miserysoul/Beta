@@ -30,7 +30,7 @@ class GameView(arcade.View):
 
         # Create the cameras. One for the GUI, one for the sprites.
         # We scroll the 'sprite world' but not the GUI.
-        self.camera_sprites = arcade.Camera2D()
+        self.camera_sprites = arcade.Camera2D(zoom=CAMERA_ZOOM)
         self.camera_gui = arcade.Camera2D()
 
         self.window.background_color = arcade.color.BLACK
@@ -61,26 +61,40 @@ class GameView(arcade.View):
                 
                 # cave
                 if self.grid[row][column] == 1:
-                    wall = arcade.Sprite(texture, scale=SPRITE_SCALING)
+                    '''wall = arcade.Sprite(texture, scale=SPRITE_SCALING)
                     wall.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
                     wall.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
-                    self.wall_list.append(wall)
+                    self.wall_list.append(wall)'''
+
+                    dirt_size = 20
+                    dirt = arcade.SpriteSolidColor(dirt_size, dirt_size, 
+                                                    column * dirt_size + dirt_size / 2,
+                                                    row * dirt_size + dirt_size / 2,
+                                                    arcade.color.ORANGE)
+                    self.wall_list.append(dirt)
 
                 # spawn platform
                 elif self.grid[row][column] == 2:
-                    platform_tex = arcade.load_texture(":resources:/images/tiles/brickGrey.png")
+                    '''platform_tex = arcade.load_texture(":resources:/images/tiles/brickGrey.png")
                     platform = arcade.Sprite(platform_tex, scale=SPRITE_SCALING)
                     platform.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
                     platform.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
-                    self.wall_list.append(platform) 
+                    self.wall_list.append(platform) '''
+
+                    stone_size = 20
+                    stone = arcade.SpriteSolidColor(stone_size, stone_size, 
+                                                    column * stone_size + stone_size / 2,
+                                                    row * stone_size + stone_size / 2,
+                                                    arcade.color.GRAY)
+                    self.wall_list.append(stone)
                     
                 # cave background
-                background_tex = arcade.Sprite(":resources:images/tiles/brickTextureWhite.png")
+                '''background_tex = arcade.Sprite(":resources:images/tiles/brickTextureWhite.png")
                 background = arcade.Sprite(background_tex, scale=SPRITE_SCALING)
                 background.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
                 background.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
-                self.background_list.append(background)
-
+                self.background_list.append(background)'''
+                
 
         # Set up the player
         self.player_sprite = Player()
@@ -118,21 +132,6 @@ class GameView(arcade.View):
         # camera
         self.scroll_to_player(1.0)
 
-        '''# light
-        # Create a light layer, used to render things to, then post-process and
-        # add lights. This must match the screen size.
-        self.light_layer = LightLayer(WINDOW_WIDTH, WINDOW_HEIGHT)
-        # We can also set the background color that will be lit by lights,
-        # but in this instance we just want a black background
-        self.light_layer.set_background_color(arcade.color.BLACK)
-
-        x, y = self.player_sprite.position
-        radius = 100
-        color = color = arcade.csscolor.WHITE
-        mode = "soft"
-        self.player_light = Light(x, y, radius, color, mode)
-        self.light_layer.add(self.player_light)
-        '''
     def load_shader(self):
         # Size of the window
         window_size = self.window.get_size()
@@ -165,7 +164,7 @@ class GameView(arcade.View):
         self.channel0.use()
         self.channel0.clear()
         # Draw the walls
-        self.wall_list.draw()
+        self.wall_list.draw(pixelated=True)
 
         self.channel1.use()
         self.channel1.clear(color=arcade.color.AMAZON)
@@ -183,8 +182,8 @@ class GameView(arcade.View):
         # Calculate the light position. We have to subtract the camera position
         # from the player position to get screen-relative coordinates.
         left, bottom = self.camera_sprites.bottom_left
-        p = (self.player_sprite.position[0] - left,
-             self.player_sprite.position[1] - bottom)
+        p = ((self.player_sprite.position[0] - left) * CAMERA_ZOOM,
+             (self.player_sprite.position[1] - bottom) * CAMERA_ZOOM)
 
         # Run the shader and render to the window
         self.shadertoy.program['lightPosition'] = p
@@ -218,8 +217,8 @@ class GameView(arcade.View):
 
         # test
         if key == arcade.key.F:
-            print("move player")
-            self.physics_engine.apply_impulse(self.player_sprite, impulse=(0, 100))
+            print(f"{self.player_sprite.width}, {self.player_sprite.height}")
+            
 
     def on_key_release(self, key, modifiers):
         """Called when the user releases a key. """

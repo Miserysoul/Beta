@@ -14,7 +14,7 @@ WINDOW_TITLE = "Maze"
 def main():
     """ Main function """
     # Create a window class. This is what actually shows up on screen
-    window = arcade.Window(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE)
+    window = arcade.Window(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE, antialiasing=True)
 
     # Create the GameView
     game = InstructionView()
