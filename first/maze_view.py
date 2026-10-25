@@ -66,10 +66,9 @@ class GameView(arcade.View):
                     wall.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
                     self.wall_list.append(wall)'''
 
-                    dirt_size = 20
-                    dirt = arcade.SpriteSolidColor(dirt_size, dirt_size, 
-                                                    column * dirt_size + dirt_size / 2,
-                                                    row * dirt_size + dirt_size / 2,
+                    dirt = arcade.SpriteSolidColor(SPRITE_SIZE, SPRITE_SIZE, 
+                                                    column * SPRITE_SIZE + SPRITE_SIZE / 2,
+                                                    row * SPRITE_SIZE + SPRITE_SIZE / 2,
                                                     arcade.color.ORANGE)
                     self.wall_list.append(dirt)
 
@@ -81,10 +80,9 @@ class GameView(arcade.View):
                     platform.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
                     self.wall_list.append(platform) '''
 
-                    stone_size = 20
-                    stone = arcade.SpriteSolidColor(stone_size, stone_size, 
-                                                    column * stone_size + stone_size / 2,
-                                                    row * stone_size + stone_size / 2,
+                    stone = arcade.SpriteSolidColor(SPRITE_SIZE, SPRITE_SIZE, 
+                                                    column * SPRITE_SIZE + SPRITE_SIZE / 2,
+                                                    row * SPRITE_SIZE + SPRITE_SIZE / 2,
                                                     arcade.color.GRAY)
                     self.wall_list.append(stone)
                     
@@ -163,11 +161,12 @@ class GameView(arcade.View):
         # Select the channel 0 frame buffer to draw on
         self.channel0.use()
         self.channel0.clear()
-        # Draw the walls
+        # make wall shadow
         self.wall_list.draw(pixelated=True)
 
         self.channel1.use()
         self.channel1.clear(color=arcade.color.AMAZON)
+        self.wall_list.draw(pixelated=True)  # Add the walls to the color image
         # Draw the bombs
         # self.bomb_list.draw()
 
@@ -194,7 +193,7 @@ class GameView(arcade.View):
         self.player_list.draw()
 
         # Draw the walls
-        self.wall_list.draw()
+        #self.wall_list.draw(pixelated=True)
 
         # Select the (unscrolled) camera for our GUI
         self.camera_gui.use()

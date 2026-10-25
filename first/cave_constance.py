@@ -5,13 +5,13 @@ import timeit
 # Sprite scaling. Make this larger, like 0.5 to zoom in and add
 # 'mystery' to what you can see. Make it smaller, like 0.1 to see
 # more of the map.
-SPRITE_SCALING = 0.25
-SPRITE_SIZE = 128 * SPRITE_SCALING
+SPRITE_SCALING = 1
+SPRITE_SIZE = 10 * SPRITE_SCALING
 
 # How big the grid is
 GRID_WIDTH = 200
 GRID_HEIGHT = 200
-last_row = GRID_HEIGHT - 1
+two_last_row = (GRID_HEIGHT - 1, GRID_HEIGHT - 2)
 midle_calc = GRID_WIDTH / 2
 entrences = [midle_calc, midle_calc - 1]
 max_x = int(GRID_WIDTH * SPRITE_SIZE)
@@ -48,7 +48,7 @@ def initialize_grid(grid):
     for row in range(height):
         for column in range(width):
 
-            if row == last_row:
+            if row in two_last_row:
                 if column in entrences:
                     grid[row][column] = 0 # set the first row to 0 for entrance
                 else:
@@ -90,7 +90,7 @@ def do_simulation_step(old_grid):
     new_grid = create_grid(width, height)
     for x in range(width):
         for y in range(height):
-            if y == last_row:
+            if y in two_last_row:
                 new_grid[y][x] = old_grid[y][x]  # Preserve the first row
             else:
                 alive_neighbors = count_alive_neighbors(old_grid, x, y)
