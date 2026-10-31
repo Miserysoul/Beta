@@ -77,6 +77,15 @@ class Player(arcade.Sprite):
                     wall_list.remove(kill)
                     physics_engine.remove_sprite(kill)
 
+    def on_mouse_motion(self, mouse_word_cord, dx: int, dy: int,):
+        
+        distance = math.dist(self.position, (mouse_word_cord))    
+        print(distance)
+
+
+
+
+
 
     '''def corner_skip(self, wall_list):
 

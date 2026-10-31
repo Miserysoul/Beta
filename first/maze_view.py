@@ -1,4 +1,5 @@
 import arcade
+import math
 from pyglet.math import Vec2
 from cave_constance import *
 from player import Player
@@ -40,6 +41,10 @@ class GameView(arcade.View):
         self.channel0 = None
         self.channel1 = None
         self.load_shader()
+
+        # light
+        self.coneLight = 300
+        self.lightD = (1.0, 0.0)
 
     def setup(self):
         self.wall_list = arcade.SpriteList(use_spatial_hash=True)
@@ -99,7 +104,7 @@ class GameView(arcade.View):
         self.player_list.append(self.player_sprite)
 
         # postion Player
-        self.player_sprite.position = (max_x - 50, max_y + 50)
+        self.player_sprite.position = (max_x / 2, max_y + 50)
 
         # Draw info on the screen
         sprite_count = len(self.wall_list)
@@ -165,10 +170,11 @@ class GameView(arcade.View):
         self.wall_list.draw(pixelated=True)
 
         self.channel1.use()
-        self.channel1.clear(color=arcade.color.AMAZON)
+        self.channel1.clear(color=arcade.color.LIGHT_BLUE)
+        # background
+        red_rectangle = arcade.draw_lbwh_rectangle_filled(0, 0, max_x, max_y, arcade.color.BROWN)
+        # walls
         self.wall_list.draw(pixelated=True)  # Add the walls to the color image
-        # Draw the bombs
-        # self.bomb_list.draw()
 
         # Select this window to draw on
         self.window.use()
@@ -186,7 +192,9 @@ class GameView(arcade.View):
 
         # Run the shader and render to the window
         self.shadertoy.program['lightPosition'] = p
-        self.shadertoy.program['lightSize'] = 300
+        self.shadertoy.program["lightSize"] = 60  # smaller radius
+        self.shadertoy.program["conelightSize"] = self.coneLight
+        self.shadertoy.program["lightDirection"] = self.lightD
         self.shadertoy.render()
 
         # Draw the player
@@ -216,7 +224,9 @@ class GameView(arcade.View):
 
         # test
         if key == arcade.key.F:
-            print(f"{self.player_sprite.width}, {self.player_sprite.height}")
+            print(self.shadertoy.program["conelightSize"])
+            self.coneLight = 500
+            print(self.shadertoy.program["conelightSize"])
             
 
     def on_key_release(self, key, modifiers):
@@ -249,9 +259,29 @@ class GameView(arcade.View):
         self.camera_gui.match_window()
         self.shadertoy.resize((width, height))
 
+    def get_mouse_word_cord(self, x, y) -> (int, int):
+        world_x, world_y, world_z = self.camera_sprites.unproject((x, y))
+        return world_x, world_y
+
     def on_mouse_press(self, x, y, button, key_modifiers):
         # mining
         self.player_sprite.on_mouse_press(x, y, button, key_modifiers, self.physics_engine, self.wall_list, self.camera_sprites)
+        
+    def on_mouse_motion(self, x: int, y: int, dx: int, dy: int):
+        # move player light
+        # distance
+        MouseWC = self.get_mouse_word_cord(x, y)
+        distance = math.dist(self.player_sprite.position, (MouseWC))
+        self.coneLight = distance + 50
+
+        # angle
+        direction_x = MouseWC[0] - self.player_sprite.center_x    
+        direction_y = MouseWC[1] - self.player_sprite.center_y
+        angle = math.degrees(math.atan2(direction_y, direction_x))    
+        vec2 = degrees_to_vec2(angle)
+        self.lightD = vec2
+
+        
 
     def on_update(self, delta_time):
         """ Movement and game logic """

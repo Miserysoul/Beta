@@ -1,6 +1,7 @@
 import random
 import arcade
 import timeit
+import math
 
 # Sprite scaling. Make this larger, like 0.5 to zoom in and add
 # 'mystery' to what you can see. Make it smaller, like 0.1 to see
@@ -105,3 +106,9 @@ def do_simulation_step(old_grid):
                     else:
                         new_grid[y][x] = 0
     return new_grid
+
+def degrees_to_vec2(angle_degrees):
+    angle_radians = math.radians(angle_degrees)
+    x = math.cos(angle_radians)
+    y = math.sin(angle_radians)
+    return (x, y)
