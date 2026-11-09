@@ -23,7 +23,7 @@ class GameView(arcade.View):
         self.processing_time = 0
 
         # physic engin advanced
-        self.physics_engine = arcade.PymunkPhysicsEngine()
+        self.physics_engine = arcade.PymunkPhysicsEngine(gravity=(0, -200))
 
         self.sprite_count_text = None
         self.draw_time_text = None
@@ -45,9 +45,17 @@ class GameView(arcade.View):
         # light
         self.coneLight = 300
         self.lightD = (1.0, 0.0)
+        self.coneSize = 1
+
+        # hit box
+        self.move_wall = None
+
+        # mouse
+        self.Wmouse_cord = (0, 0)
 
     def setup(self):
         self.wall_list = arcade.SpriteList(use_spatial_hash=True)
+        self.move_wall_list = arcade.SpriteList()
         self.background_list = arcade.SpriteList(use_spatial_hash=True)
         self.player_list = arcade.SpriteList()
 
@@ -57,20 +65,13 @@ class GameView(arcade.View):
         for step in range(NUMBER_OF_STEPS):
             self.grid = do_simulation_step(self.grid)
 
-        texture = arcade.load_texture(":resources:images/tiles/grassCenter.png")
         # Create sprites based on 2D grid
         # Each grid location is a sprite.
         for row in range(GRID_HEIGHT):
             for column in range(GRID_WIDTH):
-                # print(f"after: row {row}, colum {column}, {self.grid[row][column]}")
                 
                 # cave
                 if self.grid[row][column] == 1:
-                    '''wall = arcade.Sprite(texture, scale=SPRITE_SCALING)
-                    wall.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
-                    wall.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
-                    self.wall_list.append(wall)'''
-
                     dirt = arcade.SpriteSolidColor(SPRITE_SIZE, SPRITE_SIZE, 
                                                     column * SPRITE_SIZE + SPRITE_SIZE / 2,
                                                     row * SPRITE_SIZE + SPRITE_SIZE / 2,
@@ -79,24 +80,12 @@ class GameView(arcade.View):
 
                 # spawn platform
                 elif self.grid[row][column] == 2:
-                    '''platform_tex = arcade.load_texture(":resources:/images/tiles/brickGrey.png")
-                    platform = arcade.Sprite(platform_tex, scale=SPRITE_SCALING)
-                    platform.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
-                    platform.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
-                    self.wall_list.append(platform) '''
-
                     stone = arcade.SpriteSolidColor(SPRITE_SIZE, SPRITE_SIZE, 
                                                     column * SPRITE_SIZE + SPRITE_SIZE / 2,
                                                     row * SPRITE_SIZE + SPRITE_SIZE / 2,
                                                     arcade.color.GRAY)
                     self.wall_list.append(stone)
                     
-                # cave background
-                '''background_tex = arcade.Sprite(":resources:images/tiles/brickTextureWhite.png")
-                background = arcade.Sprite(background_tex, scale=SPRITE_SCALING)
-                background.center_x = column * SPRITE_SIZE + SPRITE_SIZE / 2
-                background.center_y = row * SPRITE_SIZE + SPRITE_SIZE / 2
-                self.background_list.append(background)'''
                 
 
         # Set up the player
@@ -127,10 +116,11 @@ class GameView(arcade.View):
                                                 arcade.color.WHITE, 16)
 
         # Add the sprite to the physics engine
-        self.physics_engine.add_sprite(self.player_sprite, mass=1, damping=0.99, friction=0.5, moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, gravity=(0, -200))
+        self.physics_engine.add_sprite(self.player_sprite, mass=1, damping=0.99, friction=0.5, moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="player")
         
         # add walls
-        self.physics_engine.add_sprite_list(self.wall_list, body_type=2)
+        self.physics_engine.add_sprite_list(self.wall_list, body_type=2, collision_type="wall")
+        self.physics_engine.add_sprite_list(self.move_wall_list, body_type=0, collision_type="moving_wall")
 
         # camera
         self.scroll_to_player(1.0)
@@ -168,13 +158,18 @@ class GameView(arcade.View):
         self.channel0.clear()
         # make wall shadow
         self.wall_list.draw(pixelated=True)
+        
 
+        ''' shader colors '''
         self.channel1.use()
         self.channel1.clear(color=arcade.color.LIGHT_BLUE)
+
         # background
         red_rectangle = arcade.draw_lbwh_rectangle_filled(0, 0, max_x, max_y, arcade.color.BROWN)
+
         # walls
         self.wall_list.draw(pixelated=True)  # Add the walls to the color image
+        self.move_wall_list.draw()
 
         # Select this window to draw on
         self.window.use()
@@ -195,13 +190,15 @@ class GameView(arcade.View):
         self.shadertoy.program["lightSize"] = 60  # smaller radius
         self.shadertoy.program["conelightSize"] = self.coneLight
         self.shadertoy.program["lightDirection"] = self.lightD
+        self.shadertoy.program["coneSize"] = self.coneSize
         self.shadertoy.render()
 
         # Draw the player
         self.player_list.draw()
 
-        # Draw the walls
-        #self.wall_list.draw(pixelated=True)
+        # Draw the movable walls hit box
+        self.move_wall_list.draw_hit_boxes(color=arcade.color.RED, line_thickness=2)
+        
 
         # Select the (unscrolled) camera for our GUI
         self.camera_gui.use()
@@ -224,9 +221,7 @@ class GameView(arcade.View):
 
         # test
         if key == arcade.key.F:
-            print(self.shadertoy.program["conelightSize"])
-            self.coneLight = 500
-            print(self.shadertoy.program["conelightSize"])
+            pass
             
 
     def on_key_release(self, key, modifiers):
@@ -261,27 +256,75 @@ class GameView(arcade.View):
 
     def get_mouse_word_cord(self, x, y) -> (int, int):
         world_x, world_y, world_z = self.camera_sprites.unproject((x, y))
-        return world_x, world_y
+        self.Wmouse_cord = world_x, world_y
 
     def on_mouse_press(self, x, y, button, key_modifiers):
         # mining
-        self.player_sprite.on_mouse_press(x, y, button, key_modifiers, self.physics_engine, self.wall_list, self.camera_sprites)
-        
+        if button == arcade.MOUSE_BUTTON_LEFT:
+            # Convert screen coordinates to world coordinates
+            # find target wall
+            target_walls = arcade.get_sprites_at_point(self.Wmouse_cord, self.wall_list)
+            
+            # not empty
+            if target_walls:
+                target_wall = target_walls[0]
+                distance = arcade.get_distance_between_sprites(self.player_sprite, target_wall)
+                print(distance)
+                if distance > MINE_DISTANCE:
+                    print("too far")
+                else:
+                    self.wall_list.remove(target_wall)
+                    self.physics_engine.remove_sprite(target_wall)
+                    self.move_wall_list.append(target_wall)
+                    self.physics_engine.add_sprite(target_wall,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
+
+    def on_mouse_drag(self, x: int, y: int, dx: int, dy: int, buttons: int, modifiers: int) -> None:
+        self.get_mouse_word_cord(x, y)
+        # mining
+        if buttons == arcade.MOUSE_BUTTON_RIGHT:
+            # Convert screen coordinates to world coordinates
+            # find target wall
+            target_move_walls = arcade.get_sprites_at_point(self.Wmouse_cord, self.move_wall_list)
+
+            if target_move_walls:
+                self.move_wall = target_move_walls[0]
+
+    def on_mouse_release(self, x: int, y: int, button: int, modifiers: int) -> None:
+        self.move_wall = None
+
     def on_mouse_motion(self, x: int, y: int, dx: int, dy: int):
+
+        self.get_mouse_word_cord(x, y)
         # move player light
+
         # distance
-        MouseWC = self.get_mouse_word_cord(x, y)
-        distance = math.dist(self.player_sprite.position, (MouseWC))
+        distance = math.dist(self.player_sprite.position, (self.Wmouse_cord))
         self.coneLight = distance + 50
 
+        #size
+        def cone_size(distace: float) -> int:
+            # mod distance
+            distance_mod = distace / 6
+            max_cone_size = 90
+            min_cone_size = 2
+            cone_size = 0
+
+            cone_size = max_cone_size - distance_mod
+            if cone_size > max_cone_size:
+                return max_cone_size
+            elif cone_size < min_cone_size:
+                return min_cone_size
+            else:
+                return cone_size
+
+        self.coneSize = cone_size(distance)
+
         # angle
-        direction_x = MouseWC[0] - self.player_sprite.center_x    
-        direction_y = MouseWC[1] - self.player_sprite.center_y
+        direction_x = self.Wmouse_cord[0] - self.player_sprite.center_x    
+        direction_y = self.Wmouse_cord[1] - self.player_sprite.center_y
         angle = math.degrees(math.atan2(direction_y, direction_x))    
         vec2 = degrees_to_vec2(angle)
         self.lightD = vec2
-
-        
 
     def on_update(self, delta_time):
         """ Movement and game logic """
@@ -291,7 +334,38 @@ class GameView(arcade.View):
         # update player 
         self.player_sprite.move_player(self.physics_engine, delta_time)
 
-        # self.player_sprite.corner_skip(self.wall_list)
+        def player_obstacle_collision(a, b, arbiter, space, data):
+            if (a is player and b is moving_wall) or \
+            (b is player and a is moving_wall):
+                return False  # Ignore this pair
+            return True       # Process all other player-obstacle collisions
+        #
+        self.physics_engine.add_collision_handler(
+        "player",
+        "moving_wall",
+        begin_handler=player_obstacle_collision,
+        )
+
+        if self.move_wall:
+            body = self.physics_engine.get_physics_object(self.move_wall).body
+
+            wall_x, wall_y = self.move_wall.position
+            mouse_x, mouse_y = self.Wmouse_cord
+            boost = 0.25
+            force_x = 20 * (mouse_x - wall_x) - 8 * body.velocity.x
+            force_y = 20 * (mouse_y - wall_y) - 8 * body.velocity.y
+
+            # Limit force so the sprite doesn't accelerate too violently.
+            max_force = 2000
+            magnitude = math.hypot(force_x, force_y)
+            if magnitude > max_force:
+                scale = max_force / magnitude
+                force_x *= scale
+                force_y *= scale
+
+            self.physics_engine.apply_force(self.move_wall_list[0], (force_x, force_y))
+            print("moving")
+            print(wall_y, mouse_y)
 
         # update colision engine
         self.physics_engine.step()
@@ -301,5 +375,7 @@ class GameView(arcade.View):
 
         # Save the time it took to do this.
         self.processing_time = timeit.default_timer() - start_time
+
+
 
         

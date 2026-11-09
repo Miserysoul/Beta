@@ -7,7 +7,7 @@ WINDOW_HEIGHT = 720
 
 SCALE = 0.5
 MOVEMENT_SPEED = 100
-MINE_DISTANCE = 50
+
 
 # Gravity
 GRAVITY = 2
@@ -58,29 +58,7 @@ class Player(arcade.Sprite):
         if key == arcade.key.D:
             self.move_direction["right"] = False
 
-    def on_mouse_press(self, x, y, button, key_modifiers, physics_engine, wall_list, camera_sprites):
 
-        if button == arcade.MOUSE_BUTTON_LEFT:
-            # Convert screen coordinates to world coordinates
-            world_x, world_y, world_z = camera_sprites.unproject((x, y))
-            # find target wall
-            target_wall = arcade.get_sprites_at_point((world_x, world_y), wall_list)
-            
-            # not empty
-            if target_wall:
-                kill = target_wall[0]
-                distance = arcade.get_distance_between_sprites(self, kill)
-                print(distance)
-                if distance > MINE_DISTANCE:
-                    print("too far")
-                else:
-                    wall_list.remove(kill)
-                    physics_engine.remove_sprite(kill)
-
-    def on_mouse_motion(self, mouse_word_cord, dx: int, dy: int,):
-        
-        distance = math.dist(self.position, (mouse_word_cord))    
-        print(distance)
 
 
 

@@ -37,6 +37,9 @@ CAMERA_SPEED = 0.1
 VIEWPORT_MARGIN = 300
 CAMERA_ZOOM = 1
 
+# player 
+MINE_DISTANCE = 50
+
 def create_grid(width, height):
     """ Create a two-dimensional grid of specified size. """
     return [[0 for _x in range(width)] for _y in range(height)]

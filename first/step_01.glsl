@@ -6,6 +6,7 @@ uniform vec2 lightPosition;
 uniform float lightSize;
 uniform float conelightSize;
 uniform vec2 lightDirection;
+uniform float coneSize;
 //uniform float coneAngle;
 //uniform float coneAngle_less;
 
@@ -32,8 +33,8 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord )
 
     // A 35° half-angle gives a 70° cone, with a soft 5° edge.
     float coneAmount = smoothstep(
-    cos(radians(60.0)),
-    cos(radians(30.0)),
+    cos(radians(coneSize)),
+    cos(radians(coneSize)),
     facingAmount
     );
 
