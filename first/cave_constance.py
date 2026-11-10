@@ -110,8 +110,3 @@ def do_simulation_step(old_grid):
                         new_grid[y][x] = 0
     return new_grid
 
-def degrees_to_vec2(angle_degrees):
-    angle_radians = math.radians(angle_degrees)
-    x = math.cos(angle_radians)
-    y = math.sin(angle_radians)
-    return (x, y)
