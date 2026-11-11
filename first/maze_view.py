@@ -5,7 +5,9 @@ from cave_constance import *
 from player import Player
 # from arcade.future.light import Light, LightLayer
 from arcade.experimental import Shadertoy
-from block_mining import main
+from block_mining import Mining
+from light import player_light_main
+from help_fun import *
 
 class GameView(arcade.View):
     """
@@ -47,17 +49,25 @@ class GameView(arcade.View):
         self.light_distance = 300
         self.light_angle = (1.0, 0.0)
         self.light_size = 1
+        self.lightP = []
 
         # hit box
         self.move_wall = None
 
         # mouse
         self.mouse_cord = (0, 0)
+        self.Wmouse_cord = None
         self.mouse_button = None
+        self.mouse_drag = False
+        self.mouse_release = True
+
+        # moving block colision
+        self.block_colision = True
+        
 
     def setup(self):
         self.wall_list = arcade.SpriteList(use_spatial_hash=True)
-        self.move_wall_list = arcade.SpriteList()
+        self.block_list = arcade.SpriteList()
         self.background_list = arcade.SpriteList(use_spatial_hash=True)
         self.player_list = arcade.SpriteList()
 
@@ -122,7 +132,7 @@ class GameView(arcade.View):
         
         # add walls
         self.physics_engine.add_sprite_list(self.wall_list, body_type=2, collision_type="wall")
-        self.physics_engine.add_sprite_list(self.move_wall_list, body_type=0, collision_type="moving_wall")
+        self.physics_engine.add_sprite_list(self.block_list, body_type=0, collision_type="moving_wall")
 
         # camera
         self.scroll_to_player(1.0)
@@ -171,7 +181,7 @@ class GameView(arcade.View):
 
         # walls
         self.wall_list.draw(pixelated=True)  # Add the walls to the color image
-        self.move_wall_list.draw()
+        self.block_list.draw()
 
         # Select this window to draw on
         self.window.use()
@@ -201,7 +211,7 @@ class GameView(arcade.View):
         self.player_list.draw()
 
         # Draw the movable walls hit box
-        self.move_wall_list.draw_hit_boxes(color=arcade.color.RED, line_thickness=2)
+        self.block_list.draw_hit_boxes(color=arcade.color.RED, line_thickness=2)
         
 
         # Select the (unscrolled) camera for our GUI
@@ -263,16 +273,27 @@ class GameView(arcade.View):
     def on_mouse_press(self, x, y, button, key_modifiers):
         # update mouse buttons
         self.mouse_button = button
+        self.mouse_release = False
+        print("press")
+
+        Mining.make_block(self, button, self.Wmouse_cord, self.wall_list, self.player_sprite, self.block_list, self.physics_engine)
+        Mining.mark_block(self, button, self.Wmouse_cord, self.player_sprite, self.block_list, )
 
     def on_mouse_drag(self, x: int, y: int, dx: int, dy: int, buttons: int, modifiers: int) -> None:
         # update mouse cord
         self.mouse_cord = (x, y)
         # update mouse buttons
         self.mouse_button = buttons
+        self.mouse_drag = True
+        self.mouse_release = False
+        print("drag")
+
 
     def on_mouse_release(self, x: int, y: int, button: int, modifiers: int) -> None:
         # update mouse buttons
         self.mouse_button = None
+        self.mouse_drag = False
+        self.mouse_release = True
 
     def on_mouse_motion(self, x: int, y: int, dx: int, dy: int):
         # update mouse cord
@@ -286,6 +307,7 @@ class GameView(arcade.View):
         # update player 
         self.player_sprite.move_player(self.physics_engine, delta_time)
 
+        # block colision
         def player_obstacle_collision(a, b, arbiter, space, data):
             if (a is player and b is moving_wall) or \
             (b is player and a is moving_wall):
@@ -298,12 +320,17 @@ class GameView(arcade.View):
         begin_handler=player_obstacle_collision,
         )
 
-       
-        lightP, wall_block = main(self.mouse_cord, self.player_sprite.position, self.camera_sprites, self.mouse_button, self.wall_list, self.move_wall_list, self.physics_engine, self.player_sprite)
+        ''' CONTROL LIGHT OF PLAYER'''
         # give light properties
-        self.light_distance, self.light_size, self.light_angle = lightP
+        player_light_main(self)
 
-        print(wall_block)
+         # get mouse world cord
+        self.Wmouse_cord = get_mouse_word_cord(self.mouse_cord, self.camera_sprites)
+
+        # moving block
+        #block_moving_main(self)
+
+        '''print(wall_block)
         if type(wall_block) is str:
             #print("problem")
             pass
@@ -312,7 +339,7 @@ class GameView(arcade.View):
             self.physics_engine.apply_force(self.move_wall_list[0], wall_block)
         else:
             # update wall and block list
-            self.wall_list, self.move_wall_list = wall_block
+            self.wall_list, self.move_wall_list = wall_block'''
 
         # update colision engine
         self.physics_engine.step()
