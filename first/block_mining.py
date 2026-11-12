@@ -90,57 +90,25 @@ def xxx():
 
 
 def block_moving_main(self, block=None):
+    pass
 
-    # get mouse world cord
-    Wmouse_cord = get_mouse_word_cord(self.mouse_cord, self.camera_sprites)
+
+def make_block(self, mouse_button, mouse_cord, wall_list, player, block_list, physics_engine):
 
     # if left or right mouse button
-    if self.mouse_button == arcade.MOUSE_BUTTON_LEFT:
+    if mouse_button == arcade.MOUSE_BUTTON_LEFT:
         # make check
-        wall = target_check(Wmouse_cord, self.wall_list, self.player_sprite)
+        wall = target_check(mouse_cord, wall_list, player)
         if isinstance(wall, arcade.Sprite):
             # make wall into block
-            self.wall_list.remove(wall)
-            self.physics_engine.remove_sprite(wall)
-            self.block_list.append(wall)
-            self.physics_engine.add_sprite(wall,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
+            wall_list.remove(wall)
+            physics_engine.remove_sprite(wall)
+            block_list.append(wall)
+            physics_engine.add_sprite(wall,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
         else:
             print(wall)
-
-    if self.mouse_button == arcade.MOUSE_BUTTON_RIGHT:
-        # check if block is on cursor
-        answer = target_check(Wmouse_cord, self.block_list, self.player_sprite)
-        
-        if isinstance(answer, arcade.Sprite):
-            block = answer
-        else:
-            print(answer)
-
-
-    if self.mouse_button == arcade.MOUSE_BUTTON_RIGHT and not self.mouse_release and block:
-
-            print("moving")
-        
-            body = self.physics_engine.get_physics_object(block).body
-
-            wall_x, wall_y = block.position
-            mouse_x, mouse_y = Wmouse_cord
-            boost = 0.25
-            force_x = 20 * (mouse_x - wall_x) - 8 * body.velocity.x
-            force_y = 20 * (mouse_y - wall_y) - 8 * body.velocity.y
-
-            # Limit force so the sprite doesn't accelerate too violently.
-            max_force = 2000
-            magnitude = math.hypot(force_x, force_y)
-            if magnitude > max_force:
-                scale = max_force / magnitude
-                force_x *= scale
-                force_y *= scale
-
-            self.physics_engine.apply_force(self.block_list[0], (force_x, force_y))
-            
-
-    #wall_block = xxxx(Mbutton, Wmouse_cord, wall_list, block_list, physics_engine, player)
+            print(self.Wmouse_cord)
+            print(self.block)
 
 class Mining:
 
@@ -200,3 +168,4 @@ class Mining:
                 force_y *= scale
 
             self.physics_engine.apply_force(self.block_list[0], (force_x, force_y))
+

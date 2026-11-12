@@ -70,6 +70,9 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord )
     // Find out how much light we have based on the distance to our light
     lightAmount *= 1.0 - smoothstep(0.0, conelightSize, distanceToLight);
 
+    // Adjust lightAmount to always show the first wall
+    //lightAmount = max(lightAmount, 0.5);
+
     fragColor = mix(vec4(0.0, 0.0, 0.0, 1.0), texture(iChannel1, normalizedFragCoord), lightAmount);
  
 }

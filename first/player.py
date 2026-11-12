@@ -8,11 +8,27 @@ WINDOW_HEIGHT = 720
 SCALE = 0.5
 MOVEMENT_SPEED = 100
 
-
-# Gravity
-GRAVITY = 2
+mine_distance = 50 
 
 # CORNER_STEP = 3
+
+def target_check(mouse_cord, wall_list, player) -> str | arcade.Sprite:
+
+    # target check wall list
+    target_walls = arcade.get_sprites_at_point(mouse_cord, wall_list)
+
+    # if target acuarite
+    if target_walls:
+        target_wall = target_walls[0]
+        distance = arcade.get_distance_between_sprites(player, target_wall)
+
+        # check if in reach
+        if distance > mine_distance:
+            return "out of reach"
+        else:
+            return target_wall
+    else:
+        return "no wall found"
 
 class Player(arcade.Sprite):
     def __init__(self):
@@ -23,6 +39,7 @@ class Player(arcade.Sprite):
         # track key presses
         self.move_direction = {"left": False, "right": False}
         self.jump = False
+        self.block = None
 
     def move_player(self, physics_engine, delta_time: float = 1/60):
 
@@ -58,7 +75,55 @@ class Player(arcade.Sprite):
         if key == arcade.key.D:
             self.move_direction["right"] = False
 
+    def make_block(self, mouse_button, mouse_cord, wall_list, block_list, physics_engine):
 
+        # if left or right mouse button
+        if mouse_button == arcade.MOUSE_BUTTON_LEFT:
+            # make check
+            wall = target_check(mouse_cord, wall_list, self)
+            if isinstance(wall, arcade.Sprite):
+                # make wall into block
+                wall_list.remove(wall)
+                physics_engine.remove_sprite(wall)
+                block_list.append(wall)
+                physics_engine.add_sprite(wall,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
+            else:
+                print(wall)
+
+    def mark_block(self, mouse_button, mouse_cord, block_list,):
+
+        if mouse_button == arcade.MOUSE_BUTTON_RIGHT:
+            # check if block is on cursor
+            answer = target_check(mouse_cord, block_list, self)
+            
+            if isinstance(answer, arcade.Sprite):
+                self.block = answer
+            else:
+                self.block = None
+
+    def move_block(self, mouse_button, physics_engine, mouse_cord, block_list):
+
+        if mouse_button == arcade.MOUSE_BUTTON_RIGHT and self.block:
+        
+            body = physics_engine.get_physics_object(self.block).body
+
+            wall_x, wall_y = self.block.position
+            mouse_x, mouse_y = mouse_cord
+            boost = 0.25
+            force_x = 20 * (mouse_x - wall_x) - 8 * body.velocity.x
+            force_y = 20 * (mouse_y - wall_y) - 8 * body.velocity.y
+
+            # Limit force so the sprite doesn't accelerate too violently.
+            max_force = 2000
+            magnitude = math.hypot(force_x, force_y)
+            if magnitude > max_force:
+                scale = max_force / magnitude
+                force_x *= scale
+                force_y *= scale
+
+            index = block_list.index(self.block)
+
+            physics_engine.apply_force(block_list[index], (force_x, force_y))
 
 
 

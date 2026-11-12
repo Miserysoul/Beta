@@ -10,3 +10,4 @@ def degrees_to_vec2(angle_degrees):
     x = math.cos(angle_radians)
     y = math.sin(angle_radians)
     return (x, y)
+

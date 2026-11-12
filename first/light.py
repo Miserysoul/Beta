@@ -44,6 +44,7 @@ def get_light_properties(player_cord: (float, float), Wmouse_cord: (float, float
 
 def player_light_main(self, mouse_cord_cache=(1, 1)):
 
+    #print(self.mouse_cord)
     # check if mouse moved
     if self.mouse_cord != mouse_cord_cache:
         # update cache

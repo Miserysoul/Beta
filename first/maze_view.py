@@ -201,7 +201,7 @@ class GameView(arcade.View):
 
         # Run the shader and render to the window
         self.shadertoy.program['lightPosition'] = p
-        self.shadertoy.program["lightSize"] = 60  # smaller radius
+        #self.shadertoy.program["lightSize"] = 60  # smaller radius
         self.shadertoy.program["conelightSize"] = self.light_distance
         self.shadertoy.program["lightDirection"] = self.light_angle
         self.shadertoy.program["coneSize"] = self.light_size
@@ -271,32 +271,20 @@ class GameView(arcade.View):
 
 
     def on_mouse_press(self, x, y, button, key_modifiers):
-        # update mouse buttons
-        self.mouse_button = button
-        self.mouse_release = False
-        print("press")
 
-        Mining.make_block(self, button, self.Wmouse_cord, self.wall_list, self.player_sprite, self.block_list, self.physics_engine)
-        Mining.mark_block(self, button, self.Wmouse_cord, self.player_sprite, self.block_list, )
+        self.player_sprite.make_block(button, self.Wmouse_cord, self.wall_list, self.block_list, self.physics_engine)
+        self.player_sprite.mark_block(button, self.Wmouse_cord, self.block_list, )
 
     def on_mouse_drag(self, x: int, y: int, dx: int, dy: int, buttons: int, modifiers: int) -> None:
-        # update mouse cord
+
         self.mouse_cord = (x, y)
-        # update mouse buttons
-        self.mouse_button = buttons
-        self.mouse_drag = True
-        self.mouse_release = False
-        print("drag")
+        self.player_sprite.move_block(buttons, self.physics_engine, self.Wmouse_cord, self.block_list)
 
 
     def on_mouse_release(self, x: int, y: int, button: int, modifiers: int) -> None:
-        # update mouse buttons
-        self.mouse_button = None
-        self.mouse_drag = False
-        self.mouse_release = True
+        pass
 
     def on_mouse_motion(self, x: int, y: int, dx: int, dy: int):
-        # update mouse cord
         self.mouse_cord = (x, y)
 
     def on_update(self, delta_time):
@@ -326,20 +314,6 @@ class GameView(arcade.View):
 
          # get mouse world cord
         self.Wmouse_cord = get_mouse_word_cord(self.mouse_cord, self.camera_sprites)
-
-        # moving block
-        #block_moving_main(self)
-
-        '''print(wall_block)
-        if type(wall_block) is str:
-            #print("problem")
-            pass
-        elif isinstance(wall_block, tuple) and len(wall_block) == 2 and all(isinstance(x, float) for x in wall_block):
-            print(wall_block)
-            self.physics_engine.apply_force(self.move_wall_list[0], wall_block)
-        else:
-            # update wall and block list
-            self.wall_list, self.move_wall_list = wall_block'''
 
         # update colision engine
         self.physics_engine.step()
