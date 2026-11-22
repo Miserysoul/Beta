@@ -44,7 +44,7 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord )
     vec2 normalizedLightCoord = lightPosition.xy/iResolution.xy;
 
     // Start the shadow ray just outside the surface pixel
-    vec2 rayStart = fragCoord + normalize(fragCoord - lightPosition) * -5.0;
+    vec2 rayStart = fragCoord + normalize(fragCoord - lightPosition) * -8.0;
     vec2 normalizedRayStart = rayStart / iResolution.xy;
 
 

@@ -71,16 +71,12 @@ class GameView(arcade.View):
         self.background_list = arcade.SpriteList(use_spatial_hash=True)
         self.player_list = arcade.SpriteList()
 
-        # Create cave system using a 2D grid
-        self.grid = create_grid(GRID_WIDTH, GRID_HEIGHT)
-        initialize_grid(self.grid)
-        for step in range(NUMBER_OF_STEPS):
-            self.grid = do_simulation_step(self.grid)
+        self.grid = generate_map()
 
         # Create sprites based on 2D grid
         # Each grid location is a sprite.
-        for row in range(GRID_HEIGHT):
-            for column in range(GRID_WIDTH):
+        for row in range(MAP_HEIGHT):
+            for column in range(MAP_WIDTH):
                 
                 # cave
                 if self.grid[row][column] == 1:
@@ -273,7 +269,7 @@ class GameView(arcade.View):
     def on_mouse_press(self, x, y, button, key_modifiers):
 
         self.player_sprite.make_block(button, self.Wmouse_cord, self.wall_list, self.block_list, self.physics_engine)
-        self.player_sprite.mark_block(button, self.Wmouse_cord, self.block_list, )
+        self.player_sprite.mark_block(button, self.Wmouse_cord, self.block_list, self.physics_engine)
 
     def on_mouse_drag(self, x: int, y: int, dx: int, dy: int, buttons: int, modifiers: int) -> None:
 

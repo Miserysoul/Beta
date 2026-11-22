@@ -86,11 +86,11 @@ class Player(arcade.Sprite):
                 wall_list.remove(wall)
                 physics_engine.remove_sprite(wall)
                 block_list.append(wall)
-                physics_engine.add_sprite(wall,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
+                physics_engine.add_sprite(wall,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
             else:
                 print(wall)
 
-    def mark_block(self, mouse_button, mouse_cord, block_list,):
+    def mark_block(self, mouse_button, mouse_cord, block_list, physics_engine):
 
         if mouse_button == arcade.MOUSE_BUTTON_RIGHT:
             # check if block is on cursor
@@ -98,7 +98,11 @@ class Player(arcade.Sprite):
             
             if isinstance(answer, arcade.Sprite):
                 self.block = answer
+                physics_engine.remove_sprite(self.block)
+                physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
             else:
+                physics_engine.remove_sprite(self.block)
+                physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
                 self.block = None
 
     def move_block(self, mouse_button, physics_engine, mouse_cord, block_list):
