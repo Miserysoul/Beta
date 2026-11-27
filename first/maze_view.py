@@ -8,6 +8,7 @@ from arcade.experimental import Shadertoy
 from block_mining import Mining
 from light import player_light_main
 from help_fun import *
+from storage import Storage_box
 
 class GameView(arcade.View):
     """
@@ -60,9 +61,12 @@ class GameView(arcade.View):
         self.mouse_button = None
         self.mouse_drag = False
         self.mouse_release = True
+        self.mouse = {"click": False, "drag": False, "buttons": [], "cord": (0, 0)}
 
         # moving block colision
         self.block_colision = True
+        
+
         
 
     def setup(self):
@@ -70,6 +74,7 @@ class GameView(arcade.View):
         self.block_list = arcade.SpriteList()
         self.background_list = arcade.SpriteList(use_spatial_hash=True)
         self.player_list = arcade.SpriteList()
+        self.box_list = arcade.SpriteList()
 
         self.grid = generate_map()
 
@@ -95,6 +100,9 @@ class GameView(arcade.View):
                     self.wall_list.append(stone)
                     
                 
+        # storage box
+        self.storage_box = Storage_box()
+        self.box_list.append(self.storage_box)
 
         # Set up the player
         self.player_sprite = Player()
@@ -102,6 +110,7 @@ class GameView(arcade.View):
 
         # postion Player
         self.player_sprite.position = (max_x / 2, max_y + 50)
+        self.storage_box.position = (max_x / 2, max_y + 50)
 
         # Draw info on the screen
         sprite_count = len(self.wall_list)
@@ -132,6 +141,8 @@ class GameView(arcade.View):
 
         # camera
         self.scroll_to_player(1.0)
+
+        
 
     def load_shader(self):
         # Size of the window
@@ -206,8 +217,11 @@ class GameView(arcade.View):
         # Draw the player
         self.player_list.draw()
 
+        # Draw box
+        self.box_list.draw()
+
         # Draw the movable walls hit box
-        self.block_list.draw_hit_boxes(color=arcade.color.RED, line_thickness=2)
+        self.block_list.draw_hit_boxes(color=arcade.color.RED, line_thickness=0.5)
         
 
         # Select the (unscrolled) camera for our GUI
@@ -231,7 +245,8 @@ class GameView(arcade.View):
 
         # test
         if key == arcade.key.F:
-            pass
+            print(self.block_list)
+            #print(self.player_sprite.move_direction)
             
 
     def on_key_release(self, key, modifiers):
@@ -268,20 +283,28 @@ class GameView(arcade.View):
 
     def on_mouse_press(self, x, y, button, key_modifiers):
 
-        self.player_sprite.make_block(button, self.Wmouse_cord, self.wall_list, self.block_list, self.physics_engine)
-        self.player_sprite.mark_block(button, self.Wmouse_cord, self.block_list, self.physics_engine)
+        #print("click")
+        self.mouse["drag"] = True
+        self.mouse["buttons"].append(button)
+        self.player_sprite.mouse_click(self.mouse, self.box_list, self.block_list, self.physics_engine, self.wall_list, self.storage_box)
+        #self.storage_box.xx(self.box_list, self.Wmouse_cord)
+        
 
     def on_mouse_drag(self, x: int, y: int, dx: int, dy: int, buttons: int, modifiers: int) -> None:
 
+        #print("drag")
         self.mouse_cord = (x, y)
-        self.player_sprite.move_block(buttons, self.physics_engine, self.Wmouse_cord, self.block_list)
+        
+        
 
 
     def on_mouse_release(self, x: int, y: int, button: int, modifiers: int) -> None:
-        pass
+        self.mouse["drag"] = False
+        self.mouse["buttons"].clear()
 
     def on_mouse_motion(self, x: int, y: int, dx: int, dy: int):
         self.mouse_cord = (x, y)
+        
 
     def on_update(self, delta_time):
         """ Movement and game logic """
@@ -308,8 +331,13 @@ class GameView(arcade.View):
         # give light properties
         player_light_main(self)
 
+        self.player_sprite.on_update(self.storage_box, self.physics_engine, self.block_list, self.mouse)
+        
+        #self.mouse["buttons"]
+
          # get mouse world cord
-        self.Wmouse_cord = get_mouse_word_cord(self.mouse_cord, self.camera_sprites)
+        Wmouse_cord = get_mouse_word_cord(self.mouse_cord, self.camera_sprites)
+        self.mouse["cord"] = Wmouse_cord
 
         # update colision engine
         self.physics_engine.step()

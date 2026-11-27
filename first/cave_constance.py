@@ -43,7 +43,7 @@ WINDOW_HEIGHT = 720
 CAMERA_SPEED = 0.1
 # How close the player can get to the edge before we scroll.
 VIEWPORT_MARGIN = 300
-CAMERA_ZOOM = 1
+CAMERA_ZOOM = 0.25
 
 # player 
 MINE_DISTANCE = 50
@@ -488,7 +488,7 @@ def generate_map():
 
     connect_air(grid, radius=3)
 
-    print_grid(grid)
+    #print_grid(grid)
 
         
     return grid
