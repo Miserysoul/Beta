@@ -52,8 +52,7 @@ class GameView(arcade.View):
         self.light_size = 1
         self.lightP = []
 
-        # hit box
-        self.move_wall = None
+
 
         # mouse
         self.mouse_cord = (0, 0)
@@ -72,7 +71,7 @@ class GameView(arcade.View):
     def setup(self):
         self.wall_list = arcade.SpriteList(use_spatial_hash=True)
         self.block_list = arcade.SpriteList()
-        self.background_list = arcade.SpriteList(use_spatial_hash=True)
+        self.moving_block = arcade.SpriteList()
         self.player_list = arcade.SpriteList()
         self.box_list = arcade.SpriteList()
 
@@ -138,6 +137,7 @@ class GameView(arcade.View):
         # add walls
         self.physics_engine.add_sprite_list(self.wall_list, body_type=2, collision_type="wall")
         self.physics_engine.add_sprite_list(self.block_list, body_type=0, collision_type="moving_wall")
+        self.physics_engine.add_sprite_list(self.moving_block, body_type=0, collision_type="moving_wall")
 
         # camera
         self.scroll_to_player(1.0)
@@ -177,6 +177,7 @@ class GameView(arcade.View):
         self.channel0.clear()
         # make wall shadow
         self.wall_list.draw(pixelated=True)
+        self.block_list.draw()
         
 
         ''' shader colors '''
@@ -189,6 +190,7 @@ class GameView(arcade.View):
         # walls
         self.wall_list.draw(pixelated=True)  # Add the walls to the color image
         self.block_list.draw()
+        self.moving_block.draw()
 
         # Select this window to draw on
         self.window.use()
@@ -220,6 +222,15 @@ class GameView(arcade.View):
         # Draw box
         self.box_list.draw()
 
+        # Draw reach
+        mouse_x, mouse_y = self.mouse["cord"]
+        arcade.draw_line(self.player_sprite.center_x, self.player_sprite.center_y, mouse_x, mouse_y, arcade.color.BABY_BLUE)
+        #rectange = arcade.types.XYRR(self.player_sprite.center_x, self.player_sprite.center_y, 30, 30)
+        #arcade.draw_rect_outline(rectange, arcade.color.CORNFLOWER_BLUE)
+        #rectange = arcade.types.XYRR(self.player_sprite.center_x, self.player_sprite.center_y, 40, 40)
+        #arcade.draw_rect_outline(rectange, arcade.color.CORNFLOWER_BLUE)
+        
+
         # Draw the movable walls hit box
         self.block_list.draw_hit_boxes(color=arcade.color.RED, line_thickness=0.5)
         
@@ -245,7 +256,13 @@ class GameView(arcade.View):
 
         # test
         if key == arcade.key.F:
-            print(self.block_list)
+            # Calculate the direction (angle) in radians
+            mouse_x, mouse_y = self.mouse["cord"]
+            direction = math.atan2(mouse_y - self.player_sprite.center_y, mouse_x - self.player_sprite.center_x)
+            
+            # Convert the direction to degrees (optional)
+            direction_degrees = math.degrees(direction)
+            print(direction_degrees)
             #print(self.player_sprite.move_direction)
             
 
@@ -286,7 +303,7 @@ class GameView(arcade.View):
         #print("click")
         self.mouse["drag"] = True
         self.mouse["buttons"].append(button)
-        self.player_sprite.mouse_click(self.mouse, self.box_list, self.block_list, self.physics_engine, self.wall_list, self.storage_box)
+        self.player_sprite.mouse_click(self.mouse, self.box_list, self.block_list, self.physics_engine, self.wall_list, self.storage_box, self.moving_block)
         #self.storage_box.xx(self.box_list, self.Wmouse_cord)
         
 
@@ -331,7 +348,7 @@ class GameView(arcade.View):
         # give light properties
         player_light_main(self)
 
-        self.player_sprite.on_update(self.storage_box, self.physics_engine, self.block_list, self.mouse)
+        self.player_sprite.on_update(self.storage_box, self.physics_engine, self.block_list, self.mouse, self.box_list, self.moving_block)
         
         #self.mouse["buttons"]
 

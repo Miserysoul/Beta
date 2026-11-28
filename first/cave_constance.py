@@ -43,7 +43,7 @@ WINDOW_HEIGHT = 720
 CAMERA_SPEED = 0.1
 # How close the player can get to the edge before we scroll.
 VIEWPORT_MARGIN = 300
-CAMERA_ZOOM = 0.25
+CAMERA_ZOOM = 1
 
 # player 
 MINE_DISTANCE = 50

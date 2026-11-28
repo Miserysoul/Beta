@@ -62,7 +62,7 @@ class Player(arcade.Sprite):
             self.move_direction["right"] = False
 
 
-    def on_update(self, storage_box, physics_engine, block_list, mouse):
+    def on_update(self, storage_box, physics_engine, block_list, mouse, box_list, move_list):
         # NOT RIGTH CLICK
         if arcade.MOUSE_BUTTON_RIGHT not in mouse["buttons"]:
             
@@ -72,7 +72,7 @@ class Player(arcade.Sprite):
                 sprite = arcade.check_for_collision(self.block, storage_box)
                 if sprite:
                     self.block.visible = not self.block.visible
-                    block_list.remove(self.block)
+                    move_list.remove(self.block)
                     storage_box.storage.append(self.block)
                     physics_engine.remove_sprite(self.block)
                     self.block.position = storage_box.position
@@ -99,53 +99,63 @@ class Player(arcade.Sprite):
                     force_x *= scale
                     force_y *= scale
 
-                index = block_list.index(self.block)
+                index = move_list.index(self.block)
 
-                physics_engine.apply_force(block_list[index], (force_x, force_y))
+                physics_engine.apply_force(move_list[index], (force_x, force_y))
 
-    def mouse_click(self, mouse, box_list, block_list, physics_engine, wall_list, storage_box):
+
+        if arcade.MOUSE_BUTTON_LEFT in mouse["buttons"]:
+
+            box = target_check(mouse["cord"], box_list, self)
+            if box in box_list:
+                box.position = mouse["cord"]
+
+    def mouse_click(self, mouse, box_list, block_list, physics_engine, wall_list, storage_box, move_list):
 
         ''' RIGHT CLICK '''
         if arcade.MOUSE_BUTTON_RIGHT in mouse["buttons"]:
             # check what we click on if storage box, block, nothing
             box = target_check(mouse["cord"], box_list, self)
-            print(box, box in box_list)
             # storage box
             if box in box_list:
                 self.block = storage_box.storage.pop()
                 self.block.position = mouse["cord"]
                 self.block.visible = not self.block.visible
-                block_list.append(self.block)
+                move_list.append(self.block)
                 physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
-            else:
-                print(box)
 
-            block = target_check(mouse["cord"], block_list, self)
+            block = target_check2(mouse["cord"], [block_list, move_list], self)
             # block
-            print(block, block in block_list)
-            if block in block_list:
+            if block in block_list or move_list:
                 if self.block != block:
                     if self.block:
                         # remove old block
+                        move_list.remove(self.block)
                         physics_engine.remove_sprite(self.block)
+                        block_list.append(self.block)
                         physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
 
                     # add new block
                     self.block = block
+                    block_list.remove(self.block)
                     physics_engine.remove_sprite(self.block)
+                    move_list.append(self.block)
                     physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
             # nothing
             else:
                 if self.block:
                     # remove old block
+                    move_list.remove(self.block)
                     physics_engine.remove_sprite(self.block)
+                    block_list.append(self.block)
                     physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
                     self.block = None
 
         ''' LEFT CLICK '''
         if arcade.MOUSE_BUTTON_LEFT in mouse["buttons"]:
+            WallBlock_list = [wall_list, block_list]
             # make check
-            wall = target_check(mouse["cord"], wall_list, self)
+            wall = target_check2(mouse["cord"], WallBlock_list, self)
 
             if wall in wall_list:
                 # make wall into block
@@ -154,29 +164,130 @@ class Player(arcade.Sprite):
                 block_list.append(wall)
                 physics_engine.add_sprite(wall,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
             else:
-                print(wall)
+                #print(wall)
+                pass
+
+
             
 
+    
+        
+        
 
-def target_check(mouse_cord, wall_list, player) -> str | arcade.Sprite:
 
-    # target check wall list
-    target_walls = arcade.get_sprites_at_point(mouse_cord, wall_list)
+def target_check(mouse_cord, _list, player) -> str | arcade.Sprite:
 
-    # if target acuarite
-    if target_walls:
-        target_wall = target_walls[0]
-        distance = arcade.get_distance_between_sprites(player, target_wall)
+    sprite_list = arcade.SpriteList()
+    for r in range(30, 50, 10):
+        sprite_list.clear()
+        walls_in_rec = rect_check(player.center_x, player.center_y, _list, r)
+        
+        while walls_in_rec:
+            item = walls_in_rec.pop(0)  # Remove the first item from source_list
+            sprite_list.append(item)  # Add the item to destination_list
 
-        # check if in reach
-        if distance > mine_distance:
-            return "out of reach"
-        else:
-            return target_wall
-    else:
+        
+        # target check wall list
+        targets = arcade.get_sprites_at_point(mouse_cord, sprite_list)
+
+        # if target acuarite
+        if targets:
+            target = targets[0]
+            return target
+            break
+
+    if not sprite_list:
         return "no wall found"
 
+def target_check2(mouse_cord, lists: list[arcade.SpriteList], player) -> str | arcade.Sprite:
 
+    sprite_list = arcade.SpriteList()
+
+    for _list in lists:
+        walls_in_rec = rect_check(player.center_x, player.center_y, _list, 40)
+
+        while walls_in_rec:
+            item = walls_in_rec.pop(0)  # Remove the first item from source_list
+            sprite_list.append(item)  # Add the item to destination_list
+
+    # target check wall list
+    targets = arcade.get_sprites_at_point(mouse_cord, sprite_list)
+
+    # if target acuarite
+    if targets:
+        target = targets[0]
+        angle = calc_angel(target.center_x, target.center_y, player.center_x, player.center_y)
+        direction = angle_to_direction(angle)
+        obstruction = test(direction, target.position)
+        if len(obstruction) == 2:
+            obstruction1, obstruction2 = obstruction
+            test1 = arcade.get_sprites_at_point(obstruction1, sprite_list)
+            test2 = arcade.get_sprites_at_point(obstruction2, sprite_list)
+        else:
+            test1 = arcade.get_sprites_at_point(obstruction, sprite_list)
+        if test1 and test2:
+            print("not mineble")
+            return "not mineble"
+        return target
+
+    if not sprite_list:
+        return "no wall found"
+
+def calc_angel(start_x, start_y, end_x, end_y):
+    # Calculate the direction (angle) in radians
+
+    #direction = math.atan2(start_y - end_y, start_x - end_x)
+    direction = math.atan2(end_y - start_y, end_x - start_x)
+    
+    # Convert the direction to degrees (optional)
+    direction_degrees = math.degrees(direction)
+    return direction_degrees
+
+def rect_check(x, y, _list, range: int):
+    rectange = arcade.types.XYRR(x, y, range, range)
+    in_rec = arcade.get_sprites_in_rect(rectange, _list)
+    return in_rec
+
+def angle_to_direction(angle) -> str:
+    # left 180 - 0 right
+    # up -90 - 90 down
+    if angle == 0:
+        return "right"
+    elif angle > 0 and angle < 90:
+        return "right_up"
+    elif angle == 90:
+        return "up"
+    elif angle > 90 and angle < 180:
+        return "left_up"
+    elif angle == 180:
+        return left 
+    elif angle < 0 and angle > -90:
+        return "right_down"
+    elif angle == -90:
+        return "down"
+    elif angle < -90 and angle > -180:
+        return "left_down"
+    elif angle == -180:
+        return "left"
+
+def test(direction, target):
+    x, y = target
+    if direction == "left_up":
+        return (x - 10, y), (x, y + 10)
+    if direction == "right_up":
+        return (x + 10, y), (x, y + 10)
+    if direction == "left_down":
+        return (x - 10, y), (x, y - 10)
+    if direction == "right_down":
+        return (x + 10, y), (x, y - 10)
+    if direction == "left":
+        return (x - 10, y), 
+    if direction == "up":
+        return (x, y + 10)
+    if direction == "right":
+        return (x + 10, y)
+    if direction == "down":
+        return (x, y - 10)
 
     '''def corner_skip(self, wall_list):
 

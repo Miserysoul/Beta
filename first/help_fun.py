@@ -11,3 +11,7 @@ def degrees_to_vec2(angle_degrees):
     y = math.sin(angle_radians)
     return (x, y)
 
+def rec_check(x, y, _list):
+    
+    for r in range(30, 50, 10):
+        print(r)
