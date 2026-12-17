@@ -3,16 +3,18 @@ import math
 from help_fun import degrees_to_vec2
 from help_fun import get_mouse_word_cord
 
-light_min_range = 50
+light_min_range = 100
+mod = 4
 
 
 def get_light_properties(player_cord: (float, float), Wmouse_cord: (float, float)) -> tuple(float, float, vec2):
 
     def get_light_distance(player_cord: (int, int), Wmouse_cord: (int, int)) -> float:
         distance = math.dist(player_cord, Wmouse_cord)
-        return distance + light_min_range
+        alter_distance = distance * mod
+        return alter_distance
     
-    def get_light_size(distace: float, distance_mod: int = 6) -> float:
+    def get_light_size(distace: float, distance_mod: int = 10) -> float:
         # mod distance
         modifide_distance = distace / distance_mod
         max_cone_size = 90

@@ -9,6 +9,8 @@ SCALE = 0.5
 MOVEMENT_SPEED = 100
 
 mine_distance = 50 
+mining_time = 1
+block_limit = 2
 
 # CORNER_STEP = 3
 
@@ -23,7 +25,9 @@ class Player(arcade.Sprite):
         # track key presses
         self.move_direction = {"left": False, "right": False}
         self.jump = False
-        self.block = None
+        self.block = []
+        self.tool = None
+        self.time = 0
 
     def move_player(self, physics_engine, delta_time: float = 1/60):
 
@@ -54,6 +58,18 @@ class Player(arcade.Sprite):
         if key == arcade.key.W:
             self.jump = True
 
+        if key == arcade.key.KEY_1:
+            self.tool = None
+        if key == arcade.key.KEY_2:
+            self.tool = "pickaxe"
+            print(self.tool)
+        if key == arcade.key.KEY_3:
+            self.tool = "shovel"
+            print(self.tool)
+        if key == arcade.key.KEY_4:
+            self.tool = "hammer"
+            print(self.tool)
+
     def handle_key_release(self, key):
         
         if key == arcade.key.A:
@@ -62,148 +78,123 @@ class Player(arcade.Sprite):
             self.move_direction["right"] = False
 
 
-    def on_update(self, storage_box, physics_engine, block_list, mouse, box_list, move_list):
-        # NOT RIGTH CLICK
-        if arcade.MOUSE_BUTTON_RIGHT not in mouse["buttons"]:
-            
-            # if Holding block
-            if self.block:
+    def on_update(self, delta_time, physics_engine, mouse, targets, rock_list):
+        # NOT RIGTH CLICK and Holding block
+        if arcade.MOUSE_BUTTON_RIGHT not in mouse["buttons"] and targets["moveL"]:
 
-                sprite = arcade.check_for_collision(self.block, storage_box)
+            for mblock in targets["moveL"]:
+                # only work if there is one storage box targets["boxL"][0]
+                sprite = arcade.check_for_collision(mblock, targets["boxL"][0])
                 if sprite:
-                    self.block.visible = not self.block.visible
-                    move_list.remove(self.block)
-                    storage_box.storage.append(self.block)
-                    physics_engine.remove_sprite(self.block)
-                    self.block.position = storage_box.position
-                    self.block = None
+                    mblock.visible = False
+                    targets["moveL"].remove(mblock)
+                    targets["boxL"][0].storage.append(mblock)
+                    physics_engine.remove_sprite(mblock)
+                    mblock.position = targets["boxL"][0].position
+                    mblock = None
 
         # while graging mouse
-        if mouse["drag"] and arcade.MOUSE_BUTTON_RIGHT in mouse["buttons"]:
+        if self.tool == "shovel":
+            if mouse["drag"] and arcade.MOUSE_BUTTON_RIGHT in mouse["buttons"]:
 
-            # if Holding block
-            if self.block:
+                # if Holding block
+                holding_blox_in_range = rect_check(self.center_x, self.center_y, targets["moveL"], 40)
+                if holding_blox_in_range:
 
-                body = physics_engine.get_physics_object(self.block).body
-                wall_x, wall_y = self.block.position
-                mouse_x, mouse_y = mouse["cord"]
-                boost = 0.25
-                force_x = 20 * (mouse_x - wall_x) - 8 * body.velocity.x
-                force_y = 20 * (mouse_y - wall_y) - 8 * body.velocity.y
+                    for mblock in targets["moveL"]:
 
-                # Limit force so the sprite doesn't accelerate too violently.
-                max_force = 2000
-                magnitude = math.hypot(force_x, force_y)
-                if magnitude > max_force:
-                    scale = max_force / magnitude
-                    force_x *= scale
-                    force_y *= scale
+                        body = physics_engine.get_physics_object(mblock).body
+                        wall_x, wall_y = mblock.position
+                        mouse_x, mouse_y = mouse["cord"]
+                        boost = 0.25
+                        force_x = 20 * (mouse_x - wall_x) - 8 * body.velocity.x
+                        force_y = 20 * (mouse_y - wall_y) - 8 * body.velocity.y
 
-                index = move_list.index(self.block)
+                        # Limit force so the sprite doesn't accelerate too violently.
+                        max_force = 2000
+                        magnitude = math.hypot(force_x, force_y)
+                        if magnitude > max_force:
+                            scale = max_force / magnitude
+                            force_x *= scale
+                            force_y *= scale
 
-                physics_engine.apply_force(move_list[index], (force_x, force_y))
+                        #index = targets["moveL"].index(self.block)
+
+                        physics_engine.apply_force(mblock, (force_x, force_y))
 
 
         if arcade.MOUSE_BUTTON_LEFT in mouse["buttons"]:
 
-            box = target_check(mouse["cord"], box_list, self)
-            if box in box_list:
-                box.position = mouse["cord"]
+            target = target_check3(mouse["cord"], targets, self)
 
-    def mouse_click(self, mouse, box_list, block_list, physics_engine, wall_list, storage_box, move_list):
+            if self.tool == "pickaxe":
+                if target in targets["wallL"]:
+                    # timer
+                    target.destruction = max(0, target.destruction - delta_time)
+                    if target.destruction <= 0:
+                        # make wall into block
+                        targets["wallL"].remove(target)
+                        physics_engine.remove_sprite(target)
+                        targets["blockL"].append(target)
+                        physics_engine.add_sprite(target,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
+                        self.time = 0
 
-        ''' RIGHT CLICK '''
-        if arcade.MOUSE_BUTTON_RIGHT in mouse["buttons"]:
-            # check what we click on if storage box, block, nothing
-            box = target_check(mouse["cord"], box_list, self)
-            # storage box
-            if box in box_list:
-                self.block = storage_box.storage.pop()
-                self.block.position = mouse["cord"]
-                self.block.visible = not self.block.visible
-                move_list.append(self.block)
-                physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
-
-            block = target_check2(mouse["cord"], [block_list, move_list], self)
-            # block
-            if block in block_list or move_list:
-                if self.block != block:
-                    if self.block:
-                        # remove old block
-                        move_list.remove(self.block)
-                        physics_engine.remove_sprite(self.block)
-                        block_list.append(self.block)
-                        physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
+            if self.tool == "shovel":
+                if target in targets["blockL"]:
+                    if len(targets["moveL"]) >= block_limit:
+                        # pop old block
+                        old = targets["moveL"].pop(0)
+                        physics_engine.remove_sprite(old)
+                        targets["blockL"].append(old)
+                        physics_engine.add_sprite(old,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
 
                     # add new block
-                    self.block = block
-                    block_list.remove(self.block)
-                    physics_engine.remove_sprite(self.block)
-                    move_list.append(self.block)
-                    physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
-            # nothing
-            else:
-                if self.block:
-                    # remove old block
-                    move_list.remove(self.block)
-                    physics_engine.remove_sprite(self.block)
-                    block_list.append(self.block)
-                    physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
-                    self.block = None
+                    targets["blockL"].remove(target)
+                    physics_engine.remove_sprite(target)
+                    targets["moveL"].append(target)
+                    physics_engine.add_sprite(target,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
 
-        ''' LEFT CLICK '''
-        if arcade.MOUSE_BUTTON_LEFT in mouse["buttons"]:
-            WallBlock_list = [wall_list, block_list]
-            # make check
-            wall = target_check2(mouse["cord"], WallBlock_list, self)
+            if self.tool == "hammer":
+                if target in targets["wallL"]:
+                    target.crumble(physics_engine, rock_list)
 
-            if wall in wall_list:
-                # make wall into block
-                wall_list.remove(wall)
-                physics_engine.remove_sprite(wall)
-                block_list.append(wall)
-                physics_engine.add_sprite(wall,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
-            else:
-                #print(wall)
-                pass
+            if target in targets["boxL"]:
+                target.position = mouse["cord"]
+        
+        if self.tool != "shovel" and targets["moveL"]:
+            for target in targets["moveL"]:
+                old = targets["moveL"].pop(0)
+                physics_engine.remove_sprite(old)
+                targets["blockL"].append(old)
+                physics_engine.add_sprite(old,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
 
 
+    def mouse_click(self, mouse, physics_engine, targets):
+        
+        # Find target
+        target = target_check3(mouse["cord"], targets, self)
+
+        if arcade.MOUSE_BUTTON_RIGHT in mouse["buttons"]:
             
+            # box
+            if target in targets["boxL"]:
+                if len(target.storage) > 0:
+                    self.block = target.storage.pop()
+                    self.block.position = mouse["cord"]
+                    self.block.visible = not self.block.visible
+                    targets["moveL"].append(self.block)
+                    physics_engine.add_sprite(self.block,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
 
-    
-        
-        
 
 
-def target_check(mouse_cord, _list, player) -> str | arcade.Sprite:
 
-    sprite_list = arcade.SpriteList()
-    for r in range(30, 50, 10):
-        sprite_list.clear()
-        walls_in_rec = rect_check(player.center_x, player.center_y, _list, r)
-        
-        while walls_in_rec:
-            item = walls_in_rec.pop(0)  # Remove the first item from source_list
-            sprite_list.append(item)  # Add the item to destination_list
-
-        
-        # target check wall list
-        targets = arcade.get_sprites_at_point(mouse_cord, sprite_list)
-
-        # if target acuarite
-        if targets:
-            target = targets[0]
-            return target
-            break
-
-    if not sprite_list:
-        return "no wall found"
-
-def target_check2(mouse_cord, lists: list[arcade.SpriteList], player) -> str | arcade.Sprite:
+def target_check3(mouse_cord: tuple(int, int), targets, player: arcade.Sprite) -> str | arcade.Sprite:
 
     sprite_list = arcade.SpriteList()
 
-    for _list in lists:
+    for _list in targets.values():
+        if _list == targets["moveL"]:
+            continue
         walls_in_rec = rect_check(player.center_x, player.center_y, _list, 40)
 
         while walls_in_rec:
@@ -211,20 +202,22 @@ def target_check2(mouse_cord, lists: list[arcade.SpriteList], player) -> str | a
             sprite_list.append(item)  # Add the item to destination_list
 
     # target check wall list
-    targets = arcade.get_sprites_at_point(mouse_cord, sprite_list)
+    sprites = arcade.get_sprites_at_point(mouse_cord, sprite_list)
+
 
     # if target acuarite
-    if targets:
-        target = targets[0]
+    if sprites:
+        target = sprites[0]
+        target_size = find_group(target, targets)
         angle = calc_angel(target.center_x, target.center_y, player.center_x, player.center_y)
         direction = angle_to_direction(angle)
-        obstruction = test(direction, target.position)
+        obstruction = test_direction(direction, target.position, target_size)
         if len(obstruction) == 2:
             obstruction1, obstruction2 = obstruction
             test1 = arcade.get_sprites_at_point(obstruction1, sprite_list)
             test2 = arcade.get_sprites_at_point(obstruction2, sprite_list)
         else:
-            test1 = arcade.get_sprites_at_point(obstruction, sprite_list)
+            test1 = arcade.get_sprites_at_point(obstruction[0], sprite_list)
         if test1 and test2:
             print("not mineble")
             return "not mineble"
@@ -232,6 +225,7 @@ def target_check2(mouse_cord, lists: list[arcade.SpriteList], player) -> str | a
 
     if not sprite_list:
         return "no wall found"
+
 
 def calc_angel(start_x, start_y, end_x, end_y):
     # Calculate the direction (angle) in radians
@@ -270,24 +264,38 @@ def angle_to_direction(angle) -> str:
     elif angle == -180:
         return "left"
 
-def test(direction, target):
-    x, y = target
+def test_direction(direction: str, target_cord: (int, int), target_size: int) -> ((int, int)) | ((int, int), (int, int)):
+
+    x, y = target_cord
+    
+    test_distance = target_size + 5
     if direction == "left_up":
-        return (x - 10, y), (x, y + 10)
+        return (x - test_distance, y), (x, y + test_distance)
     if direction == "right_up":
-        return (x + 10, y), (x, y + 10)
+        return (x + test_distance, y), (x, y + test_distance)
     if direction == "left_down":
-        return (x - 10, y), (x, y - 10)
+        return (x - test_distance, y), (x, y - test_distance)
     if direction == "right_down":
-        return (x + 10, y), (x, y - 10)
+        return (x + test_distance, y), (x, y - test_distance)
     if direction == "left":
-        return (x - 10, y), 
+        return ((x - test_distance, y),)
     if direction == "up":
-        return (x, y + 10)
+        return ((x, y + test_distance),)
     if direction == "right":
-        return (x + 10, y)
+        return ((x + test_distance, y),)
     if direction == "down":
-        return (x, y - 10)
+        return ((x, y - test_distance),)
+
+def find_group(target, target_list):
+
+    if target in target_list["wallL"]:
+        return 5
+    if target in target_list["blockL"]:
+        return 5
+    #if target in move_list:
+    #    return 5
+    if target in target_list["boxL"]:
+        return 25
 
     '''def corner_skip(self, wall_list):
 
@@ -312,6 +320,3 @@ def test(direction, target):
         # Determine the direction to move based on collisions
         if collision_left_down and not collision_center and arcade.key.A in self.pressed_keys:
             self.change_y += 1 * MOVEMENT_SPEED'''
-
-
-    

@@ -9,6 +9,7 @@ from block_mining import Mining
 from light import player_light_main
 from help_fun import *
 from storage import Storage_box
+from walls import Wall
 
 class GameView(arcade.View):
     """
@@ -64,16 +65,25 @@ class GameView(arcade.View):
 
         # moving block colision
         self.block_colision = True
-        
 
+        # targeteble object lists
+        self.targets = {}
+        
+        #
+        self.keyboard = {} 
         
 
     def setup(self):
         self.wall_list = arcade.SpriteList(use_spatial_hash=True)
+        self.targets["wallL"] = self.wall_list
         self.block_list = arcade.SpriteList()
+        self.targets["blockL"] = self.block_list
         self.moving_block = arcade.SpriteList()
+        self.targets["moveL"] = self.moving_block
         self.player_list = arcade.SpriteList()
         self.box_list = arcade.SpriteList()
+        self.targets["boxL"] = self.box_list
+        self.rock_list = arcade.SpriteList()
 
         self.grid = generate_map()
 
@@ -84,19 +94,17 @@ class GameView(arcade.View):
                 
                 # cave
                 if self.grid[row][column] == 1:
-                    dirt = arcade.SpriteSolidColor(SPRITE_SIZE, SPRITE_SIZE, 
-                                                    column * SPRITE_SIZE + SPRITE_SIZE / 2,
-                                                    row * SPRITE_SIZE + SPRITE_SIZE / 2,
-                                                    arcade.color.ORANGE)
+                    dirt = Wall(column * SPRITE_SIZE + SPRITE_SIZE / 2,
+                                row * SPRITE_SIZE + SPRITE_SIZE / 2,)
                     self.wall_list.append(dirt)
 
                 # spawn platform
-                elif self.grid[row][column] == 2:
-                    stone = arcade.SpriteSolidColor(SPRITE_SIZE, SPRITE_SIZE, 
-                                                    column * SPRITE_SIZE + SPRITE_SIZE / 2,
-                                                    row * SPRITE_SIZE + SPRITE_SIZE / 2,
-                                                    arcade.color.GRAY)
-                    self.wall_list.append(stone)
+                '''elif self.grid[row][column] == 2:
+                    stone = Wall(SPRITE_SIZE, SPRITE_SIZE, 
+                                column * SPRITE_SIZE + SPRITE_SIZE / 2,
+                                row * SPRITE_SIZE + SPRITE_SIZE / 2,
+                                arcade.color.GRAY)
+                    self.wall_list.append(stone)'''
                     
                 
         # storage box
@@ -132,7 +140,9 @@ class GameView(arcade.View):
                                                 arcade.color.WHITE, 16)
 
         # Add the sprite to the physics engine
-        self.physics_engine.add_sprite(self.player_sprite, mass=1, damping=0.99, friction=0.5, moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="player")
+        self.physics_engine.add_sprite(self.player_sprite, mass=1, damping=0.99,
+                                        friction=0.5, moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF,
+                                        collision_type="player")
         
         # add walls
         self.physics_engine.add_sprite_list(self.wall_list, body_type=2, collision_type="wall")
@@ -191,6 +201,7 @@ class GameView(arcade.View):
         self.wall_list.draw(pixelated=True)  # Add the walls to the color image
         self.block_list.draw()
         self.moving_block.draw()
+        self.rock_list.draw()
 
         # Select this window to draw on
         self.window.use()
@@ -223,8 +234,8 @@ class GameView(arcade.View):
         self.box_list.draw()
 
         # Draw reach
-        mouse_x, mouse_y = self.mouse["cord"]
-        arcade.draw_line(self.player_sprite.center_x, self.player_sprite.center_y, mouse_x, mouse_y, arcade.color.BABY_BLUE)
+        #mouse_x, mouse_y = self.mouse["cord"]
+        #arcade.draw_line(self.player_sprite.center_x, self.player_sprite.center_y, mouse_x, mouse_y, arcade.color.BABY_BLUE)
         #rectange = arcade.types.XYRR(self.player_sprite.center_x, self.player_sprite.center_y, 30, 30)
         #arcade.draw_rect_outline(rectange, arcade.color.CORNFLOWER_BLUE)
         #rectange = arcade.types.XYRR(self.player_sprite.center_x, self.player_sprite.center_y, 40, 40)
@@ -254,16 +265,12 @@ class GameView(arcade.View):
         # give player key presses
         self.player_sprite.handle_key_press(key)
 
+
+
         # test
         if key == arcade.key.F:
-            # Calculate the direction (angle) in radians
-            mouse_x, mouse_y = self.mouse["cord"]
-            direction = math.atan2(mouse_y - self.player_sprite.center_y, mouse_x - self.player_sprite.center_x)
             
-            # Convert the direction to degrees (optional)
-            direction_degrees = math.degrees(direction)
-            print(direction_degrees)
-            #print(self.player_sprite.move_direction)
+            print(self.targets)
             
 
     def on_key_release(self, key, modifiers):
@@ -303,7 +310,8 @@ class GameView(arcade.View):
         #print("click")
         self.mouse["drag"] = True
         self.mouse["buttons"].append(button)
-        self.player_sprite.mouse_click(self.mouse, self.box_list, self.block_list, self.physics_engine, self.wall_list, self.storage_box, self.moving_block)
+
+        self.player_sprite.mouse_click(self.mouse, self.physics_engine, self.targets)
         #self.storage_box.xx(self.box_list, self.Wmouse_cord)
         
 
@@ -348,7 +356,7 @@ class GameView(arcade.View):
         # give light properties
         player_light_main(self)
 
-        self.player_sprite.on_update(self.storage_box, self.physics_engine, self.block_list, self.mouse, self.box_list, self.moving_block)
+        self.player_sprite.on_update(delta_time, self.physics_engine, self.mouse, self.targets, self.rock_list)
         
         #self.mouse["buttons"]
 
