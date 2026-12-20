@@ -3,7 +3,6 @@ __pycache__
 block_mining.py
 step_02.glsl
 cave_generation.py
-start_view.py
 terrain.glsl
 test_sun.py
 test.py
