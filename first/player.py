@@ -11,6 +11,7 @@ MOVEMENT_SPEED = 100
 mine_distance = 50 
 mining_time = 1
 block_limit = 2
+stone_limit = 4
 
 # CORNER_STEP = 3
 
@@ -101,7 +102,7 @@ class Player(arcade.Sprite):
                 holding_blox_in_range = rect_check(self.center_x, self.center_y, targets["moveL"], 40)
                 if holding_blox_in_range:
 
-                    for mblock in targets["moveL"]:
+                    for mblock in holding_blox_in_range:
 
                         body = physics_engine.get_physics_object(mblock).body
                         wall_x, wall_y = mblock.position
@@ -132,14 +133,18 @@ class Player(arcade.Sprite):
                     # timer
                     target.destruction = max(0, target.destruction - delta_time)
                     if target.destruction <= 0:
-                        # make wall into block
+                        # destroy block to rocks
+                        target.crumble(physics_engine, targets["rockL"])
+                        '''# make wall into block
                         targets["wallL"].remove(target)
                         physics_engine.remove_sprite(target)
                         targets["blockL"].append(target)
-                        physics_engine.add_sprite(target,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
+                        physics_engine.add_sprite(target,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)'''
                         self.time = 0
 
+            # shovel
             if self.tool == "shovel":
+                # move block to move block
                 if target in targets["blockL"]:
                     if len(targets["moveL"]) >= block_limit:
                         # pop old block
@@ -154,9 +159,25 @@ class Player(arcade.Sprite):
                     targets["moveL"].append(target)
                     physics_engine.add_sprite(target,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
 
-            if self.tool == "hammer":
+                # move rock to move block
+                if target in targets["rockL"]:
+                    if len(targets["moveL"]) >= stone_limit:
+                        # pop old stone
+                        old = targets["moveL"].pop(0)
+                        physics_engine.remove_sprite(old)
+                        targets["rockL"].append(old)
+                        physics_engine.add_sprite(old,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
+
+                    # add new block
+                    targets["rockL"].remove(target)
+                    physics_engine.remove_sprite(target)
+                    targets["moveL"].append(target)
+                    physics_engine.add_sprite(target,  moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF, collision_type="moving_wall")
+
+            # test tool
+            if self.tool == "":
                 if target in targets["wallL"]:
-                    target.crumble(physics_engine, rock_list)
+                    target.crumble(physics_engine, targets["rockL"])
 
             if target in targets["boxL"]:
                 target.position = mouse["cord"]
@@ -237,7 +258,7 @@ def calc_angel(start_x, start_y, end_x, end_y):
     direction_degrees = math.degrees(direction)
     return direction_degrees
 
-def rect_check(x, y, _list, range: int):
+def rect_check(x, y, _list, range: int) -> list(Sprite) | None:
     rectange = arcade.types.XYRR(x, y, range, range)
     in_rec = arcade.get_sprites_in_rect(rectange, _list)
     return in_rec
@@ -292,8 +313,8 @@ def find_group(target, target_list):
         return 5
     if target in target_list["blockL"]:
         return 5
-    #if target in move_list:
-    #    return 5
+    if target in target_list["rockL"]:
+        return 2
     if target in target_list["boxL"]:
         return 25
 

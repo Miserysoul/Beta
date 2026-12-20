@@ -35,17 +35,18 @@ class Wall(arcade.Sprite):
             if i == 3:
                 new_x = x + 2.5
                 new_y = y + 2.5
-            rock = Rock(new_x, new_y)
-            physics_engine.add_sprite(rock)
+            rock = Rock(new_x, new_y, friction=0.8, mass=0.2)
+            physics_engine.add_sprite(rock, rock.mass, rock.friction, rock.elasticity, moment_of_inertia=arcade.PymunkPhysicsEngine.MOMENT_INF)
             rock_list.append(rock)
 
 class Rock(arcade.Sprite):
-    def __init__(self, x, y, scale=1):
+    def __init__(self, x, y, scale=1, mass=None, friction=None, elasticity=None):
         super().__init__(":assets:red_rock_1.png", scale, x, y)
 
-        self.weight = 1
+        self.mass = mass
         self.value = 1
-
+        self.friction = friction
+        self.elasticity = elasticity
 
     def x():
         pass

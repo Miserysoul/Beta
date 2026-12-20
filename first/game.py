@@ -78,12 +78,13 @@ class GameView(arcade.View):
         self.targets["wallL"] = self.wall_list
         self.block_list = arcade.SpriteList()
         self.targets["blockL"] = self.block_list
-        self.moving_block = arcade.SpriteList()
-        self.targets["moveL"] = self.moving_block
+        self.move_list = arcade.SpriteList()
+        self.targets["moveL"] = self.move_list
         self.player_list = arcade.SpriteList()
         self.box_list = arcade.SpriteList()
         self.targets["boxL"] = self.box_list
         self.rock_list = arcade.SpriteList()
+        self.targets["rockL"] = self.rock_list
 
         self.grid = generate_map()
 
@@ -147,7 +148,7 @@ class GameView(arcade.View):
         # add walls
         self.physics_engine.add_sprite_list(self.wall_list, body_type=2, collision_type="wall")
         self.physics_engine.add_sprite_list(self.block_list, body_type=0, collision_type="moving_wall")
-        self.physics_engine.add_sprite_list(self.moving_block, body_type=0, collision_type="moving_wall")
+        self.physics_engine.add_sprite_list(self.move_list, body_type=0, collision_type="moving_wall")
 
         # camera
         self.scroll_to_player(1.0)
@@ -200,7 +201,7 @@ class GameView(arcade.View):
         # walls
         self.wall_list.draw(pixelated=True)  # Add the walls to the color image
         self.block_list.draw()
-        self.moving_block.draw()
+        self.move_list.draw()
         self.rock_list.draw()
 
         # Select this window to draw on
@@ -243,7 +244,7 @@ class GameView(arcade.View):
         
 
         # Draw the movable walls hit box
-        self.block_list.draw_hit_boxes(color=arcade.color.RED, line_thickness=0.5)
+        self.move_list.draw_hit_boxes(color=arcade.color.RED, line_thickness=0.5)
         
 
         # Select the (unscrolled) camera for our GUI
