@@ -22,7 +22,6 @@ class Wall(arcade.Sprite):
         x = self.center_x
         y = self.center_y
         for i in range(crumble_count):
-            print(i)
             if i == 0:
                 new_x = x - 2.5
                 new_y = y - 2.5

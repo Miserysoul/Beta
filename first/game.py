@@ -250,7 +250,7 @@ class GameView(arcade.View):
         # Select the (unscrolled) camera for our GUI
         self.camera_gui.use()
 
-        self.sprite_count_text.draw()
+        '''self.sprite_count_text.draw()
         output = f"Drawing time: {self.draw_time:.3f}"
         self.draw_time_text.text = output
         self.draw_time_text.draw()
@@ -258,7 +258,7 @@ class GameView(arcade.View):
         self.processing_time_text.text = output
         self.processing_time_text.draw()
 
-        self.draw_time = timeit.default_timer() - draw_start_time
+        self.draw_time = timeit.default_timer() - draw_start_time'''
 
     def on_key_press(self, key, modifiers):
         """Called whenever a key is pressed. """
